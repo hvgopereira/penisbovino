@@ -32,6 +32,34 @@ function setupHeaderScrollState() {
 
 setupHeaderScrollState();
 
+// Highlight the menu item of the section in view
+function setupScrollSpy() {
+  const links = Array.from(document.querySelectorAll('.topnav a[href^="#"], .nav-link[href^="#"]'));
+  const sections = ['home', 'portfolio', 'process', 'feedbacks', 'faq', 'contact']
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
+  if (!('IntersectionObserver' in window) || !sections.length) {
+    return;
+  }
+  const spy = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) {
+        return;
+      }
+      const id = entry.target.id;
+      links.forEach((link) => {
+        link.classList.toggle('is-current', link.getAttribute('href') === `#${id}`);
+        if (link.classList.contains('nav-link')) {
+          link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+        }
+      });
+    });
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  sections.forEach((section) => spy.observe(section));
+}
+
+setupScrollSpy();
+
 document.querySelectorAll('[data-year]').forEach((el) => {
   el.textContent = String(new Date().getFullYear());
 });
@@ -85,6 +113,29 @@ const i18nElements = document.querySelectorAll('[data-i18n]');
 const translations = {
   pt: {
     htmlLang: 'pt-BR',
+    navPortfolio: 'Portfólio',
+    navProcess: 'Como funciona',
+    navFeedbacks: 'Depoimentos',
+    navFaq: 'Dúvidas',
+    topProcess: 'Como funciona',
+    topFeedbacks: 'Depoimentos',
+    topFaq: 'Dúvidas',
+    heroLookTitle: 'Você vê Hugvo.',
+    heroLookText: 'Ele é um artista de pixel art, especialista em arte isométrica.',
+    processTitle: 'Como funciona',
+    processSubtitle: 'Do primeiro contato à entrega, você acompanha cada etapa.',
+    step1Title: 'Briefing',
+    step1Text: 'Conversamos sobre a ideia, as referências e a versão do seu servidor.',
+    step2Title: 'Sinal de 50%',
+    step2Text: 'Com o pedido definido, você paga metade do valor e recebe o prazo estimado.',
+    step3Title: 'Produção com prévias',
+    step3Text: 'Envio prints do progresso. Alterações nessa etapa não têm custo extra.',
+    step4Title: 'Entrega',
+    step4Text: 'Pago o restante, você recebe o sprite sheet ou os frames, e se quiser já montado em OBD ou AEC.',
+    paymentLabel: 'Pagamento via',
+    paymentCrypto: 'Cripto (Binance)',
+    faqHelpTitle: 'Não achou sua resposta?',
+    faqHelpCta: 'Pergunte no Discord',
     title: 'Portfólio Hugvo',
     brandSubtitle: 'Pixel Art Elegante',
     navHome: 'Início',
@@ -192,6 +243,29 @@ const translations = {
   },
   en: {
     htmlLang: 'en',
+    navPortfolio: 'Portfolio',
+    navProcess: 'How it works',
+    navFeedbacks: 'Testimonials',
+    navFaq: 'FAQ',
+    topProcess: 'How it works',
+    topFeedbacks: 'Testimonials',
+    topFaq: 'FAQ',
+    heroLookTitle: 'You see Hugvo.',
+    heroLookText: 'He is a pixel artist, specialized in isometric art.',
+    processTitle: 'How it works',
+    processSubtitle: 'From the first message to delivery, you follow every step.',
+    step1Title: 'Briefing',
+    step1Text: 'We talk through the idea, references and your server version.',
+    step2Title: '50% upfront',
+    step2Text: 'Once the order is set, you pay half and get an estimated deadline.',
+    step3Title: 'Previews as I work',
+    step3Text: 'I send progress screenshots. Changes at this stage cost nothing extra.',
+    step4Title: 'Delivery',
+    step4Text: 'After the final payment you get the sprite sheet or frames, optionally assembled in OBD or AEC.',
+    paymentLabel: 'Pay with',
+    paymentCrypto: 'Crypto (Binance)',
+    faqHelpTitle: "Didn't find your answer?",
+    faqHelpCta: 'Ask on Discord',
     title: 'Hugvo Portfolio',
     brandSubtitle: 'Elegant Pixel Art',
     navHome: 'Home',
@@ -658,7 +732,7 @@ async function getPlaylistEntriesCached(category) {
 
 function setupScrollReveal() {
   const revealTargets = Array.from(document.querySelectorAll(
-    '.carousel-section, .portfolio-panel, .faq-section, .testimonials-section, .contact-section'
+    '.portfolio-panel, .process-section, .faq-section, .testimonials-section, .contact-section'
   ));
 
   revealTargets.forEach((el) => {
