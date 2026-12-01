@@ -146,27 +146,15 @@
             <p class="hero-description" data-i18n="heroDescription">Artista profissional de Pixel Art, atuante em diversos estilos, com maior experiência em arte isométrica.</p>
             <div class="hero-benefits" aria-label="Diferenciais" data-i18n-aria-label="heroBenefitsAria">
               <article class="hero-benefit-card">
-                <span class="hero-benefit-icon" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M2.2 7.2L5.5 10.3L11.8 3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </span>
+                <img src="images/outfits-img.gif" alt="" aria-hidden="true" class="hero-benefit-icon" width="32" height="32" />
                 <p data-i18n="heroBenefit1">Criação de sprites para todas versões</p>
               </article>
               <article class="hero-benefit-card">
-                <span class="hero-benefit-icon" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M2.2 7.2L5.5 10.3L11.8 3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </span>
+                <img src="images/packs-img.gif" alt="" aria-hidden="true" class="hero-benefit-icon" width="32" height="32" />
                 <p data-i18n="heroBenefit2">Conteudo pronta entrega</p>
               </article>
               <article class="hero-benefit-card">
-                <span class="hero-benefit-icon" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M2.2 7.2L5.5 10.3L11.8 3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </span>
+                <img src="images/decorations-img.gif" alt="" aria-hidden="true" class="hero-benefit-icon" width="32" height="32" />
                 <p data-i18n="heroBenefit3">Conteudo 100% exclusivo</p>
               </article>
             </div>
@@ -192,13 +180,12 @@
         </section>
 
         <section class="section carousel-section" id="partners" aria-labelledby="partnersTitle">
-          <header class="section-head carousel-header">
-            <div class="section-title-row">
-              <h2 class="section-title carousel-title" id="partnersTitle" data-i18n="carouselTitle">Servidores atendidos</h2>
-              <img src="images/server-worked.gif" alt="" aria-hidden="true" class="section-title-art" width="70" height="78" loading="lazy" />
+          <div class="partners-band">
+            <div class="partners-label">
+              <img src="images/server-worked.gif" alt="" aria-hidden="true" class="partners-art" width="70" height="78" />
+              <h2 class="partners-title" id="partnersTitle" data-i18n="carouselTitle">Servidores atendidos</h2>
             </div>
-          </header>
-          <div class="brand-carousel">
+            <div class="brand-carousel">
             <div class="carousel-track">
               <div class="carousel-set">
               <img src="logos/web/blacktalon.webp" alt="Black Talon" class="brand-img" decoding="async" />
@@ -236,6 +223,7 @@
               </div>
             </div>
           </div>
+          </div>
         </section>
 
         <section class="section portfolio-panel" id="portfolio" aria-label="Portfólio">
@@ -243,6 +231,7 @@
             <img src="images/portfolio-banner.gif" alt="" class="portfolio-title-image" width="537" height="216" loading="lazy" />
           </div>
           <div class="panel-header" role="tablist">
+            <span class="tab-indicator" aria-hidden="true"></span>
             <button class="panel-tab active" type="button" role="tab" data-category="outfits">
               <img src="images/outfits-img.gif" alt="" class="tab-icon" aria-hidden="true" width="32" height="32" />
               Outfits

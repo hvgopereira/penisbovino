@@ -450,8 +450,42 @@ function refreshVisiblePanelGridClamp() {
   });
 }
 
+// Sliding highlight that follows the active portfolio tab
+const tabBar = document.querySelector('.panel-header');
+const tabIndicator = tabBar?.querySelector('.tab-indicator');
+
+function moveTabIndicator(tab, animate = true) {
+  if (!tabBar || !tabIndicator || !tab) {
+    return;
+  }
+  if (!animate) {
+    tabIndicator.style.transition = 'none';
+  }
+  tabIndicator.style.width = `${tab.offsetWidth}px`;
+  tabIndicator.style.transform = `translateX(${tab.offsetLeft}px)`;
+  tabBar.classList.add('has-indicator');
+  if (!animate) {
+    tabIndicator.getBoundingClientRect();
+    tabIndicator.style.transition = '';
+  }
+  // keep the active tab visible when the bar scrolls sideways (mobile)
+  if (tabBar.scrollWidth > tabBar.clientWidth) {
+    const target = tab.offsetLeft - (tabBar.clientWidth - tab.offsetWidth) / 2;
+    tabBar.scrollTo({ left: Math.max(0, target), behavior: animate ? 'smooth' : 'auto' });
+  }
+}
+
+function syncTabIndicator(animate = false) {
+  moveTabIndicator(document.querySelector('.panel-tab.active'), animate);
+}
+
+syncTabIndicator();
+window.addEventListener('resize', () => syncTabIndicator());
+document.fonts?.ready.then(() => syncTabIndicator());
+
 panelTabs.forEach(tab => {
   tab.addEventListener('click', () => {
+    moveTabIndicator(tab);
     collapseExpandedCard();
     const category = tab.dataset.category;
     

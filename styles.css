@@ -621,45 +621,38 @@ body.sidebar-open .sidebar-overlay {
 }
 
 .hero-benefits {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.4rem;
-  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 28rem;
+  margin-top: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: rgba(13, 19, 34, 0.6);
 }
 
 .hero-benefit-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.7rem 0.3rem 0.45rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(13, 19, 34, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.7rem 0.85rem 0.75rem;
+}
+
+.hero-benefit-card + .hero-benefit-card {
+  border-left: 1px solid var(--line);
 }
 
 .hero-benefit-card p {
   color: #c9d3e3;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.35;
 }
 
 .hero-benefit-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 999px;
-  background: rgba(59, 226, 108, 0.14);
-  color: var(--green);
-  flex-shrink: 0;
-}
-
-.hero-benefit-icon svg {
-  width: 0.7rem;
-  height: 0.7rem;
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
 }
 
 .hero-actions {
@@ -812,36 +805,71 @@ body.sidebar-open .sidebar-overlay {
 
 /* ---------- Partners carousel ---------- */
 .carousel-section {
-  --logo-width: clamp(110px, 14vw, 170px);
+  --logo-width: clamp(110px, 13vw, 160px);
   --logo-gap: clamp(1.5rem, 3.5vw, 3.25rem);
   margin-top: clamp(1rem, 2.5vw, 1.75rem);
 }
 
-.carousel-header {
-  justify-items: center;
-  margin-bottom: 0.75rem;
+/* Full-width strip: the label sits on the content edge, logos flow beside it */
+.partners-band {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  border-block: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(13, 19, 34, 0.6), rgba(13, 19, 34, 0.3));
 }
 
-.carousel-title {
-  font-size: clamp(1.05rem, 1.6vw, 1.2rem);
-  letter-spacing: 0.06em;
-  color: #c9d3e3;
+.partners-label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+  padding: 0.75rem 1.5rem 0.75rem max(var(--gutter), calc((100vw - var(--container)) / 2));
+  border-right: 1px solid var(--line);
+  background: #0a0f1c;
+}
+
+/* soft fade so the logos slide in from under the label */
+.partners-label::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 3rem;
+  background: linear-gradient(90deg, #0a0f1c, transparent);
+  pointer-events: none;
+}
+
+.partners-art {
+  width: auto;
+  height: 2.75rem;
+  image-rendering: pixelated;
+}
+
+.partners-title {
+  max-width: 7.5em;
+  color: #dbe4f2;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   text-shadow: 2px 2px 0 rgba(3, 50, 124, 0.6);
-}
-
-.carousel-header .section-title-art {
-  height: 2.6rem;
 }
 
 .brand-carousel {
   position: relative;
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
-  border-block: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(13, 19, 34, 0.55), rgba(13, 19, 34, 0.25));
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, #000 88%, transparent);
 }
 
 .carousel-track {
@@ -902,40 +930,78 @@ body.sidebar-open .sidebar-overlay {
 }
 
 .panel-header {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6rem;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0.3rem;
+  border: 8px solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%2326375a%22 d=%22M2 0h8v1h-8zM1 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM2 11h8v1h-8z%22/%3E%3Cpath fill=%22%2318233c%22 d=%22M2 1h8v1h-8zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1zM2 10h1v1h-1z%22/%3E%3Cpath fill=%22%230f1628%22 d=%22M2 2h8v1h-8zM2 3h8v1h-8zM2 4h8v1h-8zM2 5h8v1h-8zM2 6h8v1h-8zM2 7h8v1h-8zM2 8h8v1h-8zM2 9h8v1h-8z%22/%3E%3Cpath fill=%22%230a0f1d%22 d=%22M10 3h1v1h-1zM10 4h1v1h-1zM10 5h1v1h-1zM10 6h1v1h-1zM10 7h1v1h-1zM10 8h1v1h-1zM10 9h1v1h-1zM3 10h7v1h-7z%22/%3E%3C/svg%3E") 4 fill / 8px / 0 stretch;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
+}
+
+/* the highlight that slides to the clicked tab (positioned by script.js) */
+.tab-indicator {
+  position: absolute;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  left: 0;
+  width: 0;
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, var(--blue-hi), var(--blue));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), 3px 3px 0 var(--blue-deep);
+  opacity: 0;
+  transition: transform 0.45s var(--ease-out), width 0.45s var(--ease-out), opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.panel-header.has-indicator .tab-indicator {
+  opacity: 1;
 }
 
 .panel-tab {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.6rem 1.1rem 0.6rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: rgba(13, 19, 34, 0.75);
-  color: #c9d3e3;
+  gap: 0.55rem;
+  padding: 0.55rem 1rem 0.55rem 0.75rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: #aab6c8;
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  transition: color 0.3s ease, background 0.2s ease;
 }
 
 .panel-tab:hover {
-  border-color: var(--line-strong);
-  background: var(--panel-2);
   color: #fff;
+  background: rgba(76, 194, 255, 0.07);
 }
 
-.panel-tab.active {
-  border-color: transparent;
-  background: linear-gradient(180deg, var(--blue-hi), var(--blue));
+.panel-tab.active,
+.panel-tab.active:hover {
   color: #fff;
-  box-shadow: 3px 3px 0 var(--blue-deep);
-  transform: translate(-1px, -1px);
+  background: transparent;
+  text-shadow: 1px 1px 0 rgba(3, 30, 70, 0.5);
+}
+
+/* fallback before the script runs */
+.panel-header:not(.has-indicator) .panel-tab.active {
+  background: linear-gradient(180deg, var(--blue-hi), var(--blue));
+}
+
+.panel-tab .tab-icon {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.panel-tab.active .tab-icon {
+  transform: scale(1.12);
 }
 
 .panel-content {
@@ -1786,11 +1852,22 @@ body.video-expanded-open::before {
 
   .panel-header {
     flex-wrap: nowrap;
-    justify-content: flex-start;
+    width: auto;
     overflow-x: auto;
-    margin-inline: calc(var(--gutter) * -1);
-    padding: 0.25rem var(--gutter) 0.6rem;
     scrollbar-width: none;
+  }
+
+  .partners-label {
+    gap: 0.4rem;
+    padding-right: 1rem;
+  }
+
+  .partners-title {
+    font-size: 0.8rem;
+  }
+
+  .partners-art {
+    height: 2.25rem;
   }
 
   .panel-header::-webkit-scrollbar {
@@ -1919,8 +1996,12 @@ body.video-expanded-open::before {
     padding: 0.9rem 1.25rem;
   }
 
+  .hero-benefit-card {
+    padding: 0.6rem 0.6rem 0.65rem;
+  }
+
   .hero-benefit-card p {
-    font-size: 0.82rem;
+    font-size: 0.72rem;
   }
 
   /* mascot sits above long titles instead of drifting to the far edge */
