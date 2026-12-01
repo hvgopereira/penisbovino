@@ -2149,8 +2149,11 @@ form.is-busy .auth-submit {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: var(--cover-fit, contain);
+  object-position: var(--cover-x, 50%) var(--cover-y, 50%);
   image-rendering: pixelated;
+  transform: scale(var(--cover-zoom, 1));
+  transform-origin: var(--cover-x, 50%) var(--cover-y, 50%);
   transition: transform 0.35s var(--ease-out);
 }
 
@@ -2163,8 +2166,10 @@ form.is-busy .auth-submit {
 }
 
 .product-card:hover .product-cover img {
-  transform: scale(1.04);
+  transform: scale(calc(var(--cover-zoom, 1) * 1.04));
 }
+
+
 
 .product-body {
   display: flex;
@@ -2308,10 +2313,15 @@ form.is-busy .auth-submit {
 }
 
 .product-dialog-cover {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 260px;
+  padding: 0;
+  border: 0;
   border-right: 1px solid var(--line);
+  color: inherit;
+  cursor: zoom-in;
   background:
     radial-gradient(circle at 50% 60%, rgba(10, 107, 180, 0.28), transparent 70%),
     #0a0f1c;
@@ -3371,14 +3381,36 @@ form.is-busy .auth-submit {
   font-size: 0.95rem;
 }
 
-.admin-cover {
+.admin-cover-frame {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   aspect-ratio: 4 / 3;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
-  background: #0a0f1c;
-  object-fit: contain;
+  background:
+    radial-gradient(circle at 50% 60%, rgba(10, 107, 180, 0.22), transparent 70%),
+    #0a0f1c;
+  cursor: grab;
+  touch-action: none;
+}
+
+.admin-cover-frame.is-dragging {
+  cursor: grabbing;
+}
+
+.admin-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--cover-fit, contain);
+  object-position: var(--cover-x, 50%) var(--cover-y, 50%);
   image-rendering: pixelated;
+  transform: scale(var(--cover-zoom, 1));
+  transform-origin: var(--cover-x, 50%) var(--cover-y, 50%);
+  pointer-events: none;
+  user-select: none;
 }
 
 .admin-file-btn {
@@ -4622,4 +4654,190 @@ html:not([lang^="pt"]) .legal-pt {
 
 .terms-error[hidden] {
   display: none;
+}
+
+/* ---------- Pack image: zoom button + lightbox ---------- */
+.product-dialog-cover:disabled {
+  cursor: default;
+}
+
+.cover-zoom-hint {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: rgba(7, 10, 18, 0.78);
+  color: #fff;
+  transition: transform 0.2s var(--ease-out), border-color 0.2s ease;
+}
+
+.product-dialog-cover:hover .cover-zoom-hint,
+.product-dialog-cover:focus-visible .cover-zoom-hint {
+  transform: scale(1.08);
+  border-color: var(--sky);
+}
+
+.product-dialog-cover:disabled .cover-zoom-hint {
+  display: none;
+}
+
+.lightbox {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.lightbox::backdrop {
+  background: rgba(2, 4, 10, 0.92);
+  backdrop-filter: blur(4px);
+}
+
+.lightbox[open] {
+  display: flex;
+  flex-direction: column;
+  animation: pop-in 0.25s var(--ease-out);
+}
+
+.lightbox-stage {
+  display: grid;
+  flex: 1;
+  overflow: auto;
+  place-items: center;
+  padding: 3.5rem 3vw 0;
+}
+
+.lightbox.is-zoomed .lightbox-stage {
+  place-items: start;
+}
+
+.lightbox-stage img {
+  max-width: none;
+  border-radius: var(--r-sm);
+  image-rendering: pixelated;
+  cursor: zoom-in;
+}
+
+.lightbox.is-zoomed .lightbox-stage img {
+  margin: auto;
+  cursor: zoom-out;
+}
+
+.lightbox-close {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 2;
+}
+
+.lightbox-hint {
+  padding: 0.75rem 1rem 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ---------- Admin: cover framing controls ---------- */
+.admin-framing {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.admin-framing legend {
+  padding: 0 0.35rem;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.admin-fit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: var(--r-sm);
+  background: rgba(7, 10, 18, 0.7);
+}
+
+.admin-fit label {
+  position: relative;
+  cursor: pointer;
+}
+
+.admin-fit input {
+  position: absolute;
+  opacity: 0;
+}
+
+.admin-fit span {
+  display: block;
+  padding: 0.4rem;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-fit input:checked + span {
+  background: var(--blue);
+  color: #fff;
+}
+
+.admin-fit input:focus-visible + span {
+  outline: 2px solid var(--sky);
+}
+
+.admin-range {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem 0.5rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.admin-range output {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-range input {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--blue-hi);
+}
+
+.admin-framing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-framing-actions .admin-framing-save {
+  flex: 1;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+/* big images shrunk to fit: smooth instead of jagged (small pixel art stays crisp) */
+.product-cover img.is-smooth,
+.product-dialog-cover img.is-smooth,
+.lightbox-stage img.is-smooth,
+.admin-cover-frame img.is-smooth {
+  image-rendering: auto;
 }

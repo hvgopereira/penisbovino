@@ -934,13 +934,24 @@
     </section>
   </dialog>
 
+  <dialog class="lightbox" id="coverLightbox" aria-label="Imagem ampliada" data-i18n-aria-label="zoomedImage">
+    <button type="button" class="auth-close lightbox-close" data-lightbox-close aria-label="Fechar" data-i18n-aria-label="authClose">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+    </button>
+    <div class="lightbox-stage" data-lightbox-stage>
+      <img alt="" data-lightbox-img />
+    </div>
+    <p class="lightbox-hint" data-i18n="lightboxHint">Clique na imagem para aproximar. Esc para fechar.</p>
+  </dialog>
+
   <dialog class="product-dialog" id="productDialog" aria-labelledby="productDialogTitle">
     <button type="button" class="auth-close" data-product-close aria-label="Fechar" data-i18n-aria-label="authClose">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
     </button>
-    <div class="product-dialog-cover">
+    <button type="button" class="product-dialog-cover" data-product-zoom aria-label="Ampliar imagem" data-i18n-aria-label="zoomImage">
       <img src="images/packs-img.gif" alt="" data-product-cover />
-    </div>
+      <span class="cover-zoom-hint" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M7 2a5 5 0 1 0 2.9 9.1l3.5 3.5 1.2-1.2-3.5-3.5A5 5 0 0 0 7 2zm0 1.8a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM6.2 5v1.2H5v1.6h1.2V9h1.6V7.8H9V6.2H7.8V5z" fill="currentColor"/></svg></span>
+    </button>
     <div class="product-dialog-body">
       <p class="product-category" data-product-category></p>
       <h2 class="auth-title" id="productDialogTitle" data-product-name></h2>
@@ -1118,7 +1129,30 @@
         <div class="admin-uploads" data-admin-uploads hidden>
           <div class="admin-upload-box">
             <h4>Capa</h4>
-            <img src="images/packs-img.gif" alt="" class="admin-cover" data-admin-cover-preview />
+            <div class="admin-cover-frame" data-admin-cover-frame title="Arraste para mover, use a roda do mouse para zoom">
+              <img src="images/packs-img.gif" alt="" class="admin-cover" data-admin-cover-preview draggable="false" />
+            </div>
+            <fieldset class="admin-framing" data-admin-framing>
+              <legend>Enquadramento no card</legend>
+              <div class="admin-fit" role="radiogroup" aria-label="Modo">
+                <label><input type="radio" name="cover_fit" value="contain" checked /><span>Inteira</span></label>
+                <label><input type="radio" name="cover_fit" value="cover" /><span>Preencher</span></label>
+              </div>
+              <label class="admin-range">Zoom <output data-out="zoom">100%</output>
+                <input type="range" name="cover_zoom" min="100" max="300" step="5" value="100" />
+              </label>
+              <label class="admin-range">Horizontal <output data-out="x">50%</output>
+                <input type="range" name="cover_pos_x" min="0" max="100" step="1" value="50" />
+              </label>
+              <label class="admin-range">Vertical <output data-out="y">50%</output>
+                <input type="range" name="cover_pos_y" min="0" max="100" step="1" value="50" />
+              </label>
+              <div class="admin-framing-actions">
+                <button type="button" class="admin-file-btn" data-framing-reset>Restaurar</button>
+                <button type="button" class="btn2 admin-framing-save" data-framing-save>Salvar enquadramento</button>
+              </div>
+              <p class="admin-hint auth-feedback" data-framing-status role="status" aria-live="polite">Dica: arraste a imagem e use a roda do mouse no quadro acima.</p>
+            </fieldset>
             <label class="admin-file-btn">Trocar capa<input type="file" id="adminCoverInput" accept="image/png,image/webp,image/gif,image/jpeg" hidden /></label>
             <p class="admin-hint">PNG, WEBP, GIF ou JPG até 5 MB.</p>
           </div>

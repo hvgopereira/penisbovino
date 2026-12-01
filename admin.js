@@ -92,7 +92,7 @@
     const status = $('[data-admin-products-status]');
     status.textContent = '';
     const { data, error } = await client.from('products')
-      .select('id, slug, name_pt, name_en, description_pt, description_en, price_brl_cents, price_usd_cents, compare_at_brl_cents, compare_at_usd_cents, category, is_featured, cover_path, preview_video_id, is_active, sort_order, created_at')
+      .select('id, slug, name_pt, name_en, description_pt, description_en, price_brl_cents, price_usd_cents, compare_at_brl_cents, compare_at_usd_cents, category, is_featured, cover_path, cover_fit, cover_zoom, cover_pos_x, cover_pos_y, preview_video_id, is_active, sort_order, created_at')
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false });
     if (error) {
@@ -158,6 +158,7 @@
       f.compare_brl.value = editing.compare_at_brl_cents ? centsToInput(editing.compare_at_brl_cents) : '';
       f.compare_usd.value = editing.compare_at_usd_cents ? (editing.compare_at_usd_cents / 100).toFixed(2) : '';
       $('[data-admin-cover-preview]').src = coverUrl(editing);
+      setFraming(editing);
       await refreshFiles();
     } else {
       f.sort_order.value = '0';
@@ -299,6 +300,93 @@
     window.hugvoStore.refreshShop?.();
   }
 
+  // ---------- cover framing: how the cover sits inside the shop card ----------
+  const framing = $('[data-admin-framing]');
+  const frame = $('[data-admin-cover-frame]');
+  const preview = $('[data-admin-cover-preview]');
+  const framingStatus = $('[data-framing-status]');
+  const framingHint = framingStatus?.textContent || '';
+  const fr = { fit: 'contain', zoom: 100, x: 50, y: 50 };
+
+  function paintFraming() {
+    const product = { cover_fit: fr.fit, cover_zoom: fr.zoom / 100, cover_pos_x: fr.x, cover_pos_y: fr.y };
+    window.hugvoStore.frameCover?.(preview, product);
+    framing.querySelector(`[name="cover_fit"][value="${fr.fit}"]`).checked = true;
+    framing.elements.cover_zoom.value = String(fr.zoom);
+    framing.elements.cover_pos_x.value = String(fr.x);
+    framing.elements.cover_pos_y.value = String(fr.y);
+    framing.querySelector('[data-out="zoom"]').textContent = `${fr.zoom}%`;
+    framing.querySelector('[data-out="x"]').textContent = `${fr.x}%`;
+    framing.querySelector('[data-out="y"]').textContent = `${fr.y}%`;
+  }
+
+  function setFraming(product) {
+    fr.fit = product?.cover_fit === 'cover' ? 'cover' : 'contain';
+    fr.zoom = Math.round((Number(product?.cover_zoom) || 1) * 100);
+    fr.x = Number.isFinite(Number(product?.cover_pos_x)) ? Number(product.cover_pos_x) : 50;
+    fr.y = Number.isFinite(Number(product?.cover_pos_y)) ? Number(product.cover_pos_y) : 50;
+    framing.hidden = !product?.cover_path;
+    framingStatus.textContent = framingHint;
+    framingStatus.removeAttribute('data-kind');
+    paintFraming();
+  }
+
+  const clampInt = (v, min, max) => Math.round(Math.min(max, Math.max(min, v)));
+
+  framing?.addEventListener('input', (event) => {
+    const { name, value } = event.target;
+    if (name === 'cover_fit') fr.fit = value === 'cover' ? 'cover' : 'contain';
+    if (name === 'cover_zoom') fr.zoom = clampInt(Number(value), 100, 300);
+    if (name === 'cover_pos_x') fr.x = clampInt(Number(value), 0, 100);
+    if (name === 'cover_pos_y') fr.y = clampInt(Number(value), 0, 100);
+    paintFraming();
+  });
+
+  // drag the image to move it; mouse wheel to zoom
+  let drag = null;
+  frame?.addEventListener('pointerdown', (event) => {
+    if (framing.hidden) return;
+    drag = { x: event.clientX, y: event.clientY, fx: fr.x, fy: fr.y, w: frame.clientWidth, h: frame.clientHeight };
+    frame.setPointerCapture(event.pointerId);
+    frame.classList.add('is-dragging');
+  });
+  frame?.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    fr.x = clampInt(drag.fx - ((event.clientX - drag.x) / drag.w) * 100, 0, 100);
+    fr.y = clampInt(drag.fy - ((event.clientY - drag.y) / drag.h) * 100, 0, 100);
+    paintFraming();
+  });
+  const endDrag = () => {
+    drag = null;
+    frame.classList.remove('is-dragging');
+  };
+  frame?.addEventListener('pointerup', endDrag);
+  frame?.addEventListener('pointercancel', endDrag);
+  frame?.addEventListener('wheel', (event) => {
+    if (framing.hidden) return;
+    event.preventDefault();
+    fr.zoom = clampInt(fr.zoom + (event.deltaY < 0 ? 10 : -10), 100, 300);
+    paintFraming();
+  }, { passive: false });
+
+  $('[data-framing-reset]')?.addEventListener('click', () => {
+    setFraming({ cover_path: editing?.cover_path, cover_fit: 'contain', cover_zoom: 1, cover_pos_x: 50, cover_pos_y: 50 });
+  });
+
+  $('[data-framing-save]')?.addEventListener('click', async (event) => {
+    const current = editing;
+    if (!current) return;
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    const row = { cover_fit: fr.fit, cover_zoom: fr.zoom / 100, cover_pos_x: fr.x, cover_pos_y: fr.y };
+    const { data, error } = await client.from('products').update(row).eq('id', current.id).select().single();
+    btn.disabled = false;
+    if (error) return feedback(framingStatus, 'error', error.message);
+    if (editing?.id === current.id) editing = data;
+    feedback(framingStatus, 'success', 'Enquadramento salvo. A loja já mostra assim.');
+    window.hugvoStore.refreshShop?.();
+  });
+
   async function uploadCover(event) {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -318,7 +406,10 @@
     if (error) return feedback(status, 'error', error.message);
     if (editing?.id === current.id) editing = data;
     if (old) client.storage.from(MEDIA).remove([old]);
-    if (editing?.id === current.id) $('[data-admin-cover-preview]').src = coverUrl(data);
+    if (editing?.id === current.id) {
+      $('[data-admin-cover-preview]').src = coverUrl(data);
+      setFraming(data);
+    }
     feedback(status, 'success', tr('adminCoverDone', 'Capa atualizada.'));
     window.hugvoStore.refreshShop?.();
   }

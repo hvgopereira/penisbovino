@@ -72,6 +72,48 @@
       : PLACEHOLDER;
   }
 
+  // ---------- cover framing (adjusted by the owner in the panel) ----------
+  const clamp = (n, min, max, fallback) => {
+    const v = Number(n);
+    return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+  };
+  function framingOf(p) {
+    return {
+      fit: p?.cover_fit === 'cover' ? 'cover' : 'contain',
+      zoom: clamp(p?.cover_zoom, 1, 3, 1),
+      x: clamp(p?.cover_pos_x, 0, 100, 50),
+      y: clamp(p?.cover_pos_y, 0, 100, 50)
+    };
+  }
+  // Big art (Full HD) looks jagged when shrunk with "pixelated": smooth it.
+  // Small pixel art that is enlarged stays crisp.
+  function setRendering(img, scale) {
+    img.classList.toggle('is-smooth', scale < 1);
+  }
+  function scaleInBox(img, boxW, boxH, f) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h) return 1;
+    const fitScale = f.fit === 'cover' ? Math.max(boxW / w, boxH / h) : Math.min(boxW / w, boxH / h);
+    return fitScale * f.zoom;
+  }
+  function frameCover(img, product) {
+    const f = framingOf(product);
+    img.style.setProperty('--cover-fit', f.fit);
+    img.style.setProperty('--cover-zoom', String(f.zoom));
+    img.style.setProperty('--cover-x', `${f.x}%`);
+    img.style.setProperty('--cover-y', `${f.y}%`);
+    const update = () => {
+      const box = img.parentElement?.getBoundingClientRect();
+      // hidden cards (e.g. shop page closed) are measured against the usual card size
+      const boxW = box?.width || 400;
+      const boxH = box?.height || 300;
+      setRendering(img, scaleInBox(img, boxW, boxH, f));
+    };
+    if (img.complete && img.naturalWidth) update();
+    else img.addEventListener('load', update, { once: true });
+  }
+
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -114,6 +156,7 @@
     img.loading = 'lazy';
     img.decoding = 'async';
     if (!product.cover_path) img.classList.add('is-placeholder');
+    else frameCover(img, product);
     coverBtn.append(img);
     const off = discountOf(product);
     if (off > 0) coverBtn.append(el('span', 'product-badge', `-${off}%`));
@@ -373,8 +416,15 @@
     if (off > 0) priceBox.append(el('span', 'product-badge is-inline', `-${off}%`));
     dialog.querySelector('[data-product-desc]').textContent = descriptionOf(product);
     const img = dialog.querySelector('[data-product-cover]');
+    img.classList.remove('is-smooth');
     img.src = coverUrl(product);
     img.classList.toggle('is-placeholder', !product.cover_path);
+    zoomBtn.disabled = !product.cover_path;
+    zoomBtn.dataset.src = product.cover_path ? img.src : '';
+    if (product.cover_path) {
+      // the details view always shows the whole image
+      frameCover(img, { cover_fit: 'contain' });
+    }
 
     const preview = dialog.querySelector('[data-product-preview]');
     preview.hidden = !product.preview_video_id;
@@ -406,13 +456,66 @@
   });
   dialog.querySelectorAll('[data-product-close]').forEach((btn) => btn.addEventListener('click', () => dialog.close()));
 
+  // ---------- enlarged image (lightbox) ----------
+  const zoomBtn = dialog.querySelector('[data-product-zoom]');
+  const lightbox = document.getElementById('coverLightbox');
+  const lbStage = lightbox?.querySelector('[data-lightbox-stage]');
+  const lbImg = lightbox?.querySelector('[data-lightbox-img]');
+  let lbZoomed = false;
+
+  function layoutLightbox(focus) {
+    const w = lbImg.naturalWidth;
+    const h = lbImg.naturalHeight;
+    if (!w || !h) return;
+    const fit = Math.min((window.innerWidth * 0.94) / w, (window.innerHeight * 0.84) / h);
+    // pixel art grows in whole steps so every pixel stays the same size
+    const fitScale = fit >= 1 ? Math.floor(fit) : fit;
+    const scale = lbZoomed ? Math.max(1, fitScale * 2) : fitScale;
+    lbImg.style.width = `${Math.round(w * scale)}px`;
+    lbImg.style.height = `${Math.round(h * scale)}px`;
+    setRendering(lbImg, scale);
+    lightbox.classList.toggle('is-zoomed', lbZoomed);
+    if (lbZoomed && focus) {
+      lbStage.scrollLeft = focus.x * lbStage.scrollWidth - lbStage.clientWidth / 2;
+      lbStage.scrollTop = focus.y * lbStage.scrollHeight - lbStage.clientHeight / 2;
+    }
+  }
+
+  function openLightbox(src) {
+    if (!lightbox || !src) return;
+    lbZoomed = false;
+    lbImg.style.width = '';
+    lbImg.style.height = '';
+    lbImg.onload = () => layoutLightbox();
+    lbImg.src = src;
+    if (lbImg.complete) layoutLightbox();
+    lightbox.showModal();
+  }
+
+  zoomBtn?.addEventListener('click', () => openLightbox(zoomBtn.dataset.src));
+  lbImg?.addEventListener('click', (event) => {
+    const rect = lbImg.getBoundingClientRect();
+    const focus = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+    lbZoomed = !lbZoomed;
+    layoutLightbox(focus);
+  });
+  lightbox?.querySelector('[data-lightbox-close]')?.addEventListener('click', () => lightbox.close());
+  lightbox?.addEventListener('click', (event) => {
+    if (event.target === lightbox || event.target === lbStage) lightbox.close();
+  });
+  window.addEventListener('resize', () => {
+    if (lightbox?.open) layoutLightbox();
+  });
+
+  window.hugvoStore.frameCover = frameCover;
+
   // ---------- data ----------
   async function load() {
     renderSkeletons(rail);
     renderSkeletons(ui.grid, 6);
     const { data, error } = await client
       .from('products')
-      .select('id, slug, name_pt, name_en, description_pt, description_en, price_brl_cents, price_usd_cents, compare_at_brl_cents, compare_at_usd_cents, category, is_featured, sort_order, created_at, cover_path, preview_video_id')
+      .select('id, slug, name_pt, name_en, description_pt, description_en, price_brl_cents, price_usd_cents, compare_at_brl_cents, compare_at_usd_cents, category, is_featured, sort_order, created_at, cover_path, cover_fit, cover_zoom, cover_pos_x, cover_pos_y, preview_video_id')
       .eq('is_active', true) // buyers/admin can read inactive packs (library); the shop shows only active ones
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false });
