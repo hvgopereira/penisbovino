@@ -86,15 +86,20 @@
     const desc = el('p', 'product-desc', descriptionOf(product));
     const footer = el('div', 'product-footer');
     const price = el('p', 'product-price', priceOf(product));
+    const cartBtn = el('button', 'product-cart-btn');
+    cartBtn.type = 'button';
+    cartBtn.dataset.cartBtn = product.id;
+    footer.append(price, cartBtn);
     const detailsBtn = el('button', 'product-details-btn', tr('storeDetails', 'Ver detalhes'));
     detailsBtn.type = 'button';
-    footer.append(price, detailsBtn);
-    body.append(title, desc, footer);
+    body.append(title, desc, detailsBtn, footer);
     card.append(coverBtn, body);
 
     const open = () => openProduct(product.id);
     coverBtn.addEventListener('click', open);
     detailsBtn.addEventListener('click', open);
+    cartBtn.addEventListener('click', () => handleCartClick(product.id));
+    updateCartButton(cartBtn, product.id);
     return card;
   }
 
@@ -104,6 +109,65 @@
     grid.hidden = products.length === 0;
     grid.replaceChildren(...products.map(renderCard));
   }
+
+  // ---------- cart buttons (states come from cart.js) ----------
+  const CART_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 1h3v1h1v2h11v1h-1v3h-1v1H5v1h9v2H4v-1H3V3H2V2H0zm5 13h2v2H5zm6 0h2v2h-2z"/></svg>';
+  const CHECK_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M13 3h2v2h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v1H5v-1H4v-1H3V9H2V8h2v1h1v1h2V9h1V8h1V7h1V6h1V5h1V4h1z"/></svg>';
+
+  function cartState(productId) {
+    const cart = window.hugvoStore.cart;
+    if (!cart) {
+      return 'add';
+    }
+    if (cart.isOwned(productId)) {
+      return 'owned';
+    }
+    if (cart.isBusy(productId)) {
+      return 'busy';
+    }
+    return cart.has(productId) ? 'in-cart' : 'add';
+  }
+
+  function updateCartButton(btn, productId) {
+    const state = cartState(productId);
+    const labels = {
+      add: tr('storeAdd', 'Adicionar'),
+      busy: tr('storeAdding', 'Adicionando…'),
+      'in-cart': tr('storeInCart', 'No carrinho'),
+      owned: tr('storeOwned', 'Comprado')
+    };
+    const full = btn.classList.contains('product-add');
+    btn.dataset.state = state;
+    btn.disabled = state === 'owned' || state === 'busy';
+    btn.innerHTML = state === 'in-cart' || state === 'owned' ? CHECK_ICON : CART_ICON;
+    const label = document.createElement('span');
+    label.textContent = full && state === 'add' ? tr('storeAddToCart', 'Adicionar ao carrinho') : labels[state];
+    btn.append(label);
+    btn.setAttribute('aria-label', `${label.textContent}`);
+  }
+
+  function handleCartClick(productId) {
+    const cart = window.hugvoStore.cart;
+    if (!cart) {
+      return;
+    }
+    if (cart.has(productId)) {
+      if (dialog.open) {
+        dialog.close();
+      }
+      cart.open();
+      return;
+    }
+    cart.add(productId);
+  }
+
+  function refreshCartButtons() {
+    document.querySelectorAll('[data-cart-btn]').forEach((btn) => {
+      updateCartButton(btn, btn.dataset.cartBtn);
+    });
+  }
+
+  window.addEventListener('cart:change', refreshCartButtons);
 
   // ---------- product dialog ----------
   function fillDialog(product) {
@@ -121,7 +185,10 @@
     } else {
       preview.hidden = true;
     }
-    dialog.querySelector('[data-add-to-cart]').dataset.productId = product.id;
+    const addBtn = dialog.querySelector('[data-add-to-cart]');
+    addBtn.dataset.cartBtn = product.id;
+    addBtn.hidden = false;
+    updateCartButton(addBtn, product.id);
   }
 
   function openProduct(id) {
@@ -138,6 +205,9 @@
 
   dialog.addEventListener('close', () => {
     openProductId = null;
+  });
+  dialog.querySelector('[data-add-to-cart]')?.addEventListener('click', (event) => {
+    handleCartClick(event.currentTarget.dataset.cartBtn);
   });
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) {

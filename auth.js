@@ -30,6 +30,7 @@
 
   let currentUser = null;
   let lastFocus = null;
+  let afterLogin = null; // e.g. reopen the cart after signing in from checkout
 
   // ---------- helpers ----------
   function showView(name) {
@@ -60,7 +61,13 @@
 
   dialog.addEventListener('close', () => {
     dialog.querySelectorAll('form').forEach((form) => form.reset());
-    lastFocus?.focus?.();
+    const next = currentUser ? afterLogin : null;
+    afterLogin = null;
+    if (next) {
+      setTimeout(next, 250);
+    } else {
+      lastFocus?.focus?.();
+    }
   });
 
   // click on the backdrop closes
@@ -328,6 +335,15 @@
       window.history.replaceState(null, '', redirectUrl());
     }
   });
+
+  // Other modules (cart) can ask the user to sign in, with a short reason
+  window.hugvoStore.openAuth = (view = 'login', message = '', onSignedIn = null) => {
+    afterLogin = onSignedIn;
+    openDialog(view);
+    if (message && forms[view]) {
+      setFeedback(forms[view], 'info', message);
+    }
+  };
 
   // keep the header label in the right language
   window.refreshAuthI18n = () => renderAccount(currentUser);

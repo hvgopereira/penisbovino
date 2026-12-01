@@ -128,6 +128,28 @@ const i18nElements = document.querySelectorAll('[data-i18n]');
 const translations = {
   pt: {
     htmlLang: 'pt-BR',
+    cartTitle: "Carrinho",
+    cartEmptyTitle: "Seu carrinho está vazio",
+    cartEmptyText: "Escolha um pack na loja e ele aparece aqui.",
+    cartBrowse: "Ver packs",
+    cartSubtotal: "Subtotal",
+    cartCheckout: "Finalizar compra",
+    cartSecure: "Pagamento seguro. Download liberado logo após a confirmação.",
+    cartNoteBrl: "Pagamento por Pix ou cartão, pelo Mercado Pago.",
+    cartNoteUsd: "Reference price in US dollars. Final amount is confirmed at checkout.",
+    cartRemove: "Remover",
+    cartAdded: "Adicionado ao carrinho.",
+    cartView: "Ver carrinho",
+    cartAddFail: "Não foi possível adicionar. Tente de novo.",
+    cartRemoveFail: "Não foi possível remover. Tente de novo.",
+    cartAlreadyOwned: "Você já possui este pack.",
+    cartFull: "Seu carrinho está cheio.",
+    cartLoginToCheckout: "Entre ou crie sua conta para finalizar a compra. Seu carrinho fica salvo.",
+    cartCheckoutSoon: "O pagamento será liberado em breve.",
+    storeAdd: "Adicionar",
+    storeAdding: "Adicionando…",
+    storeInCart: "No carrinho",
+    storeOwned: "Comprado",
     topStore: "Loja",
     navStore: "Loja",
     storeTitle: "Packs à pronta entrega",
@@ -289,6 +311,28 @@ const translations = {
   },
   en: {
     htmlLang: 'en',
+    cartTitle: "Cart",
+    cartEmptyTitle: "Your cart is empty",
+    cartEmptyText: "Pick a pack in the shop and it shows up here.",
+    cartBrowse: "Browse packs",
+    cartSubtotal: "Subtotal",
+    cartCheckout: "Checkout",
+    cartSecure: "Secure payment. Download unlocked right after confirmation.",
+    cartNoteBrl: "Pagamento por Pix ou cartão, pelo Mercado Pago.",
+    cartNoteUsd: "Reference price in US dollars. Final amount is confirmed at checkout.",
+    cartRemove: "Remove",
+    cartAdded: "Added to cart.",
+    cartView: "View cart",
+    cartAddFail: "Could not add it. Please try again.",
+    cartRemoveFail: "Could not remove it. Please try again.",
+    cartAlreadyOwned: "You already own this pack.",
+    cartFull: "Your cart is full.",
+    cartLoginToCheckout: "Sign in or create an account to check out. Your cart is saved.",
+    cartCheckoutSoon: "Payment will be available soon.",
+    storeAdd: "Add",
+    storeAdding: "Adding…",
+    storeInCart: "In cart",
+    storeOwned: "Owned",
     topStore: "Shop",
     navStore: "Shop",
     storeTitle: "Ready-made packs",
@@ -492,6 +536,10 @@ function setLanguage(lang) {
 
   if (appIsReady && typeof window.refreshTestimonialsI18n === 'function') {
     window.refreshTestimonialsI18n();
+  }
+
+  if (typeof window.refreshCartI18n === 'function') {
+    window.refreshCartI18n();
   }
 
   if (typeof window.refreshStoreI18n === 'function') {
