@@ -4,7 +4,8 @@
 |---|---|---|
 | Original | `a01bd37` | Site como era antes das mudanças |
 | Versão 1 (refresh) | `27aa78c` | Mesmo layout, visual mais coerente e otimizações |
-| Versão 2 (redesign) | último commit da branch | Novo layout estilo interface de RPG, seção "Como funciona", FAQ em duas colunas |
+| Versão 2 (redesign) | `16381ae` | Layout estilo interface de RPG (não aprovado, guardado só como referência) |
+| Versão 3 (atual) | último commit da branch | Versão 1 refinada: tamanhos compactos, espaçamento, animações, carrossel corrigido |
 
 ## Voltar para uma versão anterior
 
