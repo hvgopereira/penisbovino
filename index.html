@@ -22,7 +22,7 @@
   <link rel="dns-prefetch" href="https://api.allorigins.win" />
 
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=20261201-lib" />
+  <link rel="stylesheet" href="styles.css?v=20261201-admin" />
   <link rel="preload" as="image" href="images/home-sec-img.gif" fetchpriority="high" />
 </head>
 <body>
@@ -141,6 +141,7 @@
             </button>
             <div class="account-menu" id="accountMenu" role="menu" hidden>
               <p class="account-email" id="accountEmail"></p>
+              <button type="button" class="account-menu-item" id="adminBtn" role="menuitem" hidden>Painel da loja</button>
               <button type="button" class="account-menu-item" id="libraryBtn" role="menuitem" data-i18n="libraryTitle">Minhas compras</button>
               <button type="button" class="account-menu-item" id="logoutBtn" role="menuitem" data-i18n="accountLogout">Sair</button>
             </div>
@@ -825,14 +826,88 @@
     </section>
   </dialog>
 
+  <dialog class="auth-dialog admin-dialog" id="adminDialog" aria-labelledby="adminTitle">
+    <button type="button" class="auth-close" data-admin-close aria-label="Fechar">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+    </button>
+    <h2 class="auth-title" id="adminTitle">Painel da loja</h2>
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="admin-tab active" role="tab" aria-selected="true" data-admin-tab="packs">Packs</button>
+      <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="sales">Vendas</button>
+    </div>
+
+    <section data-admin-panel="packs">
+      <div data-admin-view="list">
+        <div class="admin-toolbar">
+          <p class="admin-hint">Packs em <strong>Rascunho</strong> não aparecem na loja.</p>
+          <button type="button" class="btn2 admin-new" data-admin-new>+ Novo pack</button>
+        </div>
+        <p class="lib-status" data-admin-products-status role="status"></p>
+        <p class="admin-empty" data-admin-empty hidden>Nenhum pack cadastrado ainda. Clique em “Novo pack”.</p>
+        <ul class="admin-list" data-admin-products></ul>
+      </div>
+
+      <div data-admin-view="editor" hidden>
+        <button type="button" class="admin-back" data-admin-back>← Voltar para a lista</button>
+        <h3 class="admin-editor-title" data-admin-editor-title>Novo pack</h3>
+        <form id="adminForm" class="admin-form" novalidate>
+          <div class="admin-grid">
+            <label class="auth-field"><span>Nome (português) *</span><input name="name_pt" maxlength="120" required /></label>
+            <label class="auth-field"><span>Nome (inglês) *</span><input name="name_en" maxlength="120" required /></label>
+            <label class="auth-field"><span>Descrição (português)</span><textarea name="description_pt" rows="4" maxlength="4000"></textarea></label>
+            <label class="auth-field"><span>Descrição (inglês)</span><textarea name="description_en" rows="4" maxlength="4000"></textarea></label>
+            <label class="auth-field"><span>Preço em R$ *</span><input name="price_brl" inputmode="decimal" placeholder="49,90" required /></label>
+            <label class="auth-field"><span>Preço em US$ (referência) *</span><input name="price_usd" inputmode="decimal" placeholder="9.99" required /></label>
+            <label class="auth-field"><span>Prévia no YouTube (link, opcional)</span><input name="preview" placeholder="https://youtu.be/..." /></label>
+            <label class="auth-field"><span>Ordem na loja (menor aparece antes)</span><input name="sort_order" type="number" min="-999" max="999" step="1" /></label>
+          </div>
+          <label class="admin-check"><input type="checkbox" name="is_active" /> <span>Ativo na loja</span></label>
+          <p class="auth-feedback admin-form-status" data-admin-form-status role="status" aria-live="polite"></p>
+          <div class="admin-actions">
+            <button type="submit" class="btn2">Salvar</button>
+            <button type="button" class="admin-danger" data-admin-delete hidden>Apagar pack</button>
+          </div>
+        </form>
+
+        <p class="admin-hint" data-admin-save-first>Salve o pack primeiro para enviar a capa e os arquivos.</p>
+        <div class="admin-uploads" data-admin-uploads hidden>
+          <div class="admin-upload-box">
+            <h4>Capa</h4>
+            <img src="images/packs-img.gif" alt="" class="admin-cover" data-admin-cover-preview />
+            <label class="admin-file-btn">Trocar capa<input type="file" id="adminCoverInput" accept="image/png,image/webp,image/gif,image/jpeg" hidden /></label>
+            <p class="admin-hint">PNG, WEBP, GIF ou JPG até 5 MB.</p>
+          </div>
+          <div class="admin-upload-box">
+            <h4>Arquivos entregues (<span data-admin-file-count>0</span>)</h4>
+            <ul class="admin-files" data-admin-files></ul>
+            <label class="admin-file-btn">Enviar PNGs ou .zip<input type="file" id="adminFilesInput" accept="image/png,.zip,application/zip" multiple hidden /></label>
+            <p class="admin-hint">Arquivo com o mesmo nome é substituído. Até 50 MB cada.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section data-admin-panel="sales" hidden>
+      <div class="admin-stats">
+        <div class="admin-stat"><span>Vendas pagas</span><strong data-admin-stat="count">0</strong></div>
+        <div class="admin-stat"><span>Total recebido</span><strong data-admin-stat="total">R$ 0,00</strong></div>
+        <div class="admin-stat"><span>Neste mês</span><strong data-admin-stat="month">R$ 0,00</strong></div>
+      </div>
+      <p class="lib-status" data-admin-sales-status role="status"></p>
+      <p class="admin-empty" data-admin-sales-empty hidden>Nenhuma venda ainda.</p>
+      <ul class="order-list" data-admin-sales></ul>
+    </section>
+  </dialog>
+
   <script src="vendor/supabase-js-2.119.0.min.js" defer></script>
-  <script src="store-config.js?v=20261201-lib" defer></script>
-  <script src="script.js?v=20261201-lib" defer></script>
-  <script src="auth.js?v=20261201-lib" defer></script>
-  <script src="store.js?v=20261201-lib" defer></script>
-  <script src="cart.js?v=20261201-lib" defer></script>
-  <script src="checkout.js?v=20261201-lib" defer></script>
-  <script src="library.js?v=20261201-lib" defer></script>
+  <script src="store-config.js?v=20261201-admin" defer></script>
+  <script src="script.js?v=20261201-admin" defer></script>
+  <script src="auth.js?v=20261201-admin" defer></script>
+  <script src="store.js?v=20261201-admin" defer></script>
+  <script src="cart.js?v=20261201-admin" defer></script>
+  <script src="checkout.js?v=20261201-admin" defer></script>
+  <script src="library.js?v=20261201-admin" defer></script>
+  <script src="admin.js?v=20261201-admin" defer></script>
 </body>
 </html>
 

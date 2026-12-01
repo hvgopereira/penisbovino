@@ -17,3 +17,7 @@ PGHOST=... PGPORT=... PGUSER=postgres supabase/tests/run-local-tests.sh
 ## Alertas esperados do Security Advisor
 - `rls_enabled_no_policy` em `admins`: proposital (nenhum acesso pela API).
 - `authenticated_security_definer_function_executable` em `create_order_from_cart`: é a porta de entrada dos pedidos; valida login, email confirmado e calcula o total no banco.
+- `authenticated_security_definer_function_executable` em `admin_orders`: verifica `is_admin()` antes de qualquer leitura.
+
+## Dono / admins
+Emails em `private.admin_emails` (preenchida direto no banco, fora do repositório) viram admin ao confirmar o email.

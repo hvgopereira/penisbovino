@@ -263,5 +263,6 @@
   };
 
   window.hugvoStore.products = () => products.slice();
+  window.hugvoStore.refreshShop = load; // admin panel refreshes the shop after edits
   load();
 })();

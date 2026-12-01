@@ -1,0 +1,426 @@
+// =====================================================================
+// Loja — painel do dono (etapa 7).
+// Visível só para admins (linha própria em "admins"). Toda escrita é
+// validada no banco pelas regras de segurança (RLS); aqui só há UX.
+// =====================================================================
+(() => {
+  const store = window.hugvoStore;
+  const client = store?.client;
+  const dialog = document.getElementById('adminDialog');
+  const menuBtn = document.getElementById('adminBtn');
+  if (!client || !dialog || !menuBtn) {
+    return;
+  }
+
+  const MEDIA = 'product-media';
+  const FILES = 'product-files';
+  const tr = (key, fallback) => (typeof t === 'function' ? t(key, fallback) : fallback);
+  const lang = () => (typeof currentLang === 'string' ? currentLang : 'pt');
+  const $ = (sel) => dialog.querySelector(sel);
+
+  let isAdmin = false;
+  let products = [];
+  let editing = null; // product being edited (null = new)
+  let editingFiles = [];
+  let confirmTimer = null;
+
+  // ---------- helpers ----------
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  const money = (cents, currency) =>
+    new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'pt-BR', { style: 'currency', currency }).format(cents / 100);
+  const fmtDate = (iso) =>
+    new Intl.DateTimeFormat(lang() === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
+
+  // "49,90" / "49.90" / "49" -> 4990 ; invalid -> null
+  function parseCents(raw) {
+    const text = String(raw || '').trim().replace(/\s/g, '').replace(/^R\$|^US\$|^\$/i, '');
+    if (!/^\d{1,6}([.,]\d{1,2})?$/.test(text)) return null;
+    const [int, dec = ''] = text.replace(',', '.').split('.');
+    return Number(int) * 100 + Number(dec.padEnd(2, '0'));
+  }
+  const centsToInput = (cents) => (cents / 100).toFixed(2).replace('.', lang() === 'en' ? '.' : ',');
+
+  function youtubeId(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return '';
+    if (/^[A-Za-z0-9_-]{11}$/.test(text)) return text;
+    const match = text.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+    return match ? match[1] : null;
+  }
+
+  const slugify = (text) => text.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'pack';
+  const safeFileName = (name) => name.normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^\w.-]+/g, '_').replace(/^_+/, '').slice(-120) || 'arquivo.png';
+
+  function coverUrl(p) {
+    return p?.cover_path ? client.storage.from(MEDIA).getPublicUrl(p.cover_path).data.publicUrl : 'images/packs-img.gif';
+  }
+
+  function feedback(target, kind, message) {
+    target.dataset.kind = kind;
+    target.textContent = message;
+  }
+
+  function showTab(name) {
+    dialog.querySelectorAll('[data-admin-tab]').forEach((tab) => {
+      const active = tab.dataset.adminTab === name;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+    dialog.querySelectorAll('[data-admin-panel]').forEach((panel) => {
+      panel.hidden = panel.dataset.adminPanel !== name;
+    });
+    if (name === 'sales') loadSales();
+    if (name === 'packs') loadProducts();
+  }
+
+  // ---------- packs list ----------
+  async function fileCount(productId) {
+    const { data } = await client.storage.from(FILES).list(productId, { limit: 500 });
+    return (data || []).filter((f) => f.id && !f.name.startsWith('.')).length;
+  }
+
+  async function loadProducts() {
+    const list = $('[data-admin-products]');
+    const status = $('[data-admin-products-status]');
+    status.textContent = '';
+    const { data, error } = await client.from('products')
+      .select('id, slug, name_pt, name_en, description_pt, description_en, price_brl_cents, price_usd_cents, cover_path, preview_video_id, is_active, sort_order, created_at')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false });
+    if (error) {
+      feedback(status, 'error', tr('adminLoadError', 'Não foi possível carregar. Tente de novo.'));
+      return;
+    }
+    products = data || [];
+    $('[data-admin-empty]').hidden = products.length > 0;
+    list.replaceChildren(...products.map((p) => {
+      const li = el('li', 'admin-row');
+      const img = el('img', 'admin-thumb');
+      img.src = coverUrl(p);
+      img.alt = '';
+      const info = el('div', 'admin-info');
+      info.append(
+        el('p', 'admin-name', p.name_pt),
+        el('p', 'admin-meta', `${money(p.price_brl_cents, 'BRL')} · ${money(p.price_usd_cents, 'USD')}`)
+      );
+      const pill = el('span', `admin-pill ${p.is_active ? 'is-on' : ''}`, p.is_active ? tr('adminActive', 'Ativo') : tr('adminDraft', 'Rascunho'));
+      const edit = el('button', 'admin-link', tr('adminEdit', 'Editar'));
+      edit.type = 'button';
+      edit.addEventListener('click', () => openEditor(p));
+      li.append(img, info, pill, edit);
+      return li;
+    }));
+  }
+
+  // ---------- editor ----------
+  const form = () => $('#adminForm');
+
+  async function openEditor(product) {
+    editing = product || null;
+    const f = form();
+    f.reset();
+    feedback($('[data-admin-form-status]'), '', '');
+    $('[data-admin-view="list"]').hidden = true;
+    $('[data-admin-view="editor"]').hidden = false;
+    $('[data-admin-editor-title]').textContent = editing ? editing.name_pt : tr('adminNewPack', 'Novo pack');
+    const delBtn = $('[data-admin-delete]');
+    delBtn.hidden = !editing;
+    delBtn.dataset.confirm = '';
+    delBtn.disabled = false;
+    delBtn.textContent = tr('adminDelete', 'Apagar pack');
+    clearTimeout(confirmTimer);
+    $('[data-admin-uploads]').hidden = !editing;
+    $('[data-admin-save-first]').hidden = Boolean(editing);
+
+    if (editing) {
+      f.name_pt.value = editing.name_pt;
+      f.name_en.value = editing.name_en;
+      f.description_pt.value = editing.description_pt || '';
+      f.description_en.value = editing.description_en || '';
+      f.price_brl.value = centsToInput(editing.price_brl_cents);
+      f.price_usd.value = (editing.price_usd_cents / 100).toFixed(2);
+      f.preview.value = editing.preview_video_id ? `https://youtu.be/${editing.preview_video_id}` : '';
+      f.sort_order.value = editing.sort_order;
+      f.is_active.checked = editing.is_active;
+      $('[data-admin-cover-preview]').src = coverUrl(editing);
+      await refreshFiles();
+    } else {
+      f.sort_order.value = '0';
+      $('[data-admin-cover-preview]').src = 'images/packs-img.gif';
+      editingFiles = [];
+    }
+    f.name_pt.focus();
+  }
+
+  function closeEditor() {
+    $('[data-admin-view="editor"]').hidden = true;
+    $('[data-admin-view="list"]').hidden = false;
+    editing = null;
+    loadProducts();
+  }
+
+  async function refreshFiles() {
+    const box = $('[data-admin-files]');
+    const current = editing;
+    if (!current) return;
+    const { data, error } = await client.storage.from(FILES).list(current.id, { limit: 500, sortBy: { column: 'name', order: 'asc' } });
+    if (error) {
+      box.replaceChildren(el('li', 'admin-file-empty', tr('adminLoadError', 'Não foi possível carregar. Tente de novo.')));
+      return;
+    }
+    editingFiles = (data || []).filter((f) => f.id && !f.name.startsWith('.'));
+    $('[data-admin-file-count]').textContent = String(editingFiles.length);
+    if (!editingFiles.length) {
+      box.replaceChildren(el('li', 'admin-file-empty', tr('adminNoFiles', 'Nenhum arquivo ainda. Envie os PNGs (ou um .zip) que o comprador vai baixar.')));
+      return;
+    }
+    box.replaceChildren(...editingFiles.map((file) => {
+      const li = el('li', 'admin-file');
+      li.append(el('span', 'admin-file-name', file.name));
+      const size = file.metadata?.size ? `${Math.max(1, Math.round(file.metadata.size / 1024))} KB` : '';
+      li.append(el('span', 'admin-file-size', size));
+      const remove = el('button', 'cart-remove');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', `${tr('cartRemove', 'Remover')}: ${file.name}`);
+      remove.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M6 1h4v1h4v2H2V2h4zM3 5h10v9H3zm2 2v5h2V7zm4 0v5h2V7z"/></svg>';
+      remove.addEventListener('click', async () => {
+        remove.disabled = true;
+        const { error: delError } = await client.storage.from(FILES).remove([`${current.id}/${file.name}`]);
+        if (delError) feedback($('[data-admin-form-status]'), 'error', delError.message);
+        await refreshFiles();
+      });
+      li.append(remove);
+      return li;
+    }));
+  }
+
+  async function uniqueSlug(base, ignoreId) {
+    let slug = base;
+    for (let i = 2; i < 50; i++) {
+      const { data } = await client.from('products').select('id').eq('slug', slug).maybeSingle();
+      if (!data || data.id === ignoreId) return slug;
+      slug = `${base}-${i}`;
+    }
+    return `${base}-${Date.now()}`;
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    const f = form();
+    const status = $('[data-admin-form-status]');
+    const priceBrl = parseCents(f.price_brl.value);
+    const priceUsd = parseCents(f.price_usd.value);
+    const preview = youtubeId(f.preview.value);
+    const sortOrder = Number.parseInt(f.sort_order.value || '0', 10);
+
+    if (!f.name_pt.value.trim() || !f.name_en.value.trim()) {
+      return feedback(status, 'error', tr('adminErrName', 'Preencha o nome em português e em inglês.'));
+    }
+    if (priceBrl === null || priceBrl < 100 || priceUsd === null || priceUsd < 100) {
+      return feedback(status, 'error', tr('adminErrPrice', 'Preços inválidos. Use valores como 49,90 (mínimo 1,00).'));
+    }
+    if (preview === null) {
+      return feedback(status, 'error', tr('adminErrVideo', 'Link do YouTube inválido.'));
+    }
+    if (f.is_active.checked && editingFiles.length === 0) {
+      return feedback(status, 'error', tr('adminErrNoFiles', 'Envie os arquivos do pack antes de ativá-lo na loja.'));
+    }
+
+    const row = {
+      name_pt: f.name_pt.value.trim().slice(0, 120),
+      name_en: f.name_en.value.trim().slice(0, 120),
+      description_pt: f.description_pt.value.trim().slice(0, 4000),
+      description_en: f.description_en.value.trim().slice(0, 4000),
+      price_brl_cents: priceBrl,
+      price_usd_cents: priceUsd,
+      preview_video_id: preview || null,
+      sort_order: Number.isFinite(sortOrder) ? sortOrder : 0,
+      is_active: f.is_active.checked
+    };
+
+    const saveBtn = f.querySelector('[type="submit"]');
+    saveBtn.disabled = true;
+    feedback(status, 'info', tr('adminSaving', 'Salvando…'));
+    let result;
+    if (editing) {
+      result = await client.from('products').update(row).eq('id', editing.id).select().single();
+    } else {
+      row.slug = await uniqueSlug(slugify(row.name_pt));
+      row.is_active = false; // new packs start as draft until files are uploaded
+      result = await client.from('products').insert(row).select().single();
+    }
+    saveBtn.disabled = false;
+
+    if (result.error) {
+      return feedback(status, 'error', `${tr('adminSaveError', 'Não foi possível salvar.')} ${result.error.message}`);
+    }
+    const wasNew = !editing;
+    editing = result.data;
+    $('[data-admin-editor-title]').textContent = editing.name_pt;
+    $('[data-admin-delete]').hidden = false;
+    $('[data-admin-uploads]').hidden = false;
+    $('[data-admin-save-first]').hidden = true;
+    feedback(status, 'success', wasNew
+      ? tr('adminCreated', 'Pack criado como rascunho. Agora envie a capa e os arquivos.')
+      : tr('adminSaved', 'Alterações salvas.'));
+    if (wasNew) await refreshFiles();
+    window.hugvoStore.refreshShop?.();
+  }
+
+  async function uploadCover(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    const status = $('[data-admin-form-status]');
+    const current = editing;
+    if (!file || !current) return;
+    if (!/^image\/(png|webp|gif|jpeg)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
+      return feedback(status, 'error', tr('adminErrCover', 'A capa precisa ser PNG, WEBP, GIF ou JPG de até 5 MB.'));
+    }
+    feedback(status, 'info', tr('adminUploading', 'Enviando…'));
+    const ext = file.type.split('/')[1].replace('jpeg', 'jpg');
+    const path = `${current.id}/cover-${Date.now()}.${ext}`;
+    const up = await client.storage.from(MEDIA).upload(path, file, { contentType: file.type, cacheControl: '31536000' });
+    if (up.error) return feedback(status, 'error', up.error.message);
+    const old = current.cover_path;
+    const { data, error } = await client.from('products').update({ cover_path: path }).eq('id', current.id).select().single();
+    if (error) return feedback(status, 'error', error.message);
+    if (editing?.id === current.id) editing = data;
+    if (old) client.storage.from(MEDIA).remove([old]);
+    if (editing?.id === current.id) $('[data-admin-cover-preview]').src = coverUrl(data);
+    feedback(status, 'success', tr('adminCoverDone', 'Capa atualizada.'));
+    window.hugvoStore.refreshShop?.();
+  }
+
+  async function uploadFiles(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    const status = $('[data-admin-form-status]');
+    const current = editing;
+    if (!files.length || !current) return;
+    const bad = files.find((f) => !(f.type === 'image/png' || f.type === 'application/zip' || /\.zip$/i.test(f.name)) || f.size > 50 * 1024 * 1024);
+    if (bad) {
+      return feedback(status, 'error', `${tr('adminErrFile', 'Só PNG ou .zip de até 50 MB:')} ${bad.name}`);
+    }
+    for (let i = 0; i < files.length; i++) {
+      feedback(status, 'info', `${tr('adminUploading', 'Enviando…')} ${i + 1}/${files.length}`);
+      const file = files[i];
+      const contentType = /\.zip$/i.test(file.name) ? 'application/zip' : 'image/png';
+      const { error } = await client.storage.from(FILES)
+        .upload(`${current.id}/${safeFileName(file.name)}`, file, { contentType, upsert: true });
+      if (error) {
+        await refreshFiles();
+        return feedback(status, 'error', `${file.name}: ${error.message}`);
+      }
+    }
+    await refreshFiles();
+    feedback(status, 'success', `${files.length} ${tr('adminFilesDone', 'arquivo(s) enviado(s).')}`);
+  }
+
+  // delete with an inline confirmation (no browser pop-ups)
+  async function removePack() {
+    const btn = $('[data-admin-delete]');
+    const status = $('[data-admin-form-status]');
+    const current = editing;
+    if (!current || btn.disabled) return;
+    if (btn.dataset.confirm !== '1') {
+      btn.dataset.confirm = '1';
+      btn.textContent = tr('adminDeleteConfirm', 'Clique de novo para apagar');
+      clearTimeout(confirmTimer);
+      confirmTimer = setTimeout(() => {
+        btn.dataset.confirm = '';
+        btn.textContent = tr('adminDelete', 'Apagar pack');
+      }, 4000);
+      return;
+    }
+    clearTimeout(confirmTimer);
+    btn.disabled = true;
+    btn.dataset.confirm = '';
+    btn.textContent = tr('adminDelete', 'Apagar pack');
+    const files = editingFiles.map((f) => `${current.id}/${f.name}`);
+    const { error } = await client.from('products').delete().eq('id', current.id);
+    btn.disabled = false;
+    if (error) {
+      return feedback(status, 'error', error.code === '23503'
+        ? tr('adminErrHasSales', 'Este pack já foi vendido e não pode ser apagado. Desative-o para tirar da loja.')
+        : error.message);
+    }
+    if (files.length) await client.storage.from(FILES).remove(files);
+    if (current.cover_path) await client.storage.from(MEDIA).remove([current.cover_path]);
+    window.hugvoStore.refreshShop?.();
+    closeEditor();
+  }
+
+  // ---------- sales ----------
+  async function loadSales() {
+    const list = $('[data-admin-sales]');
+    const status = $('[data-admin-sales-status]');
+    status.textContent = '';
+    const { data, error } = await client.rpc('admin_orders', { p_limit: 300 });
+    if (error) {
+      feedback(status, 'error', tr('adminLoadError', 'Não foi possível carregar. Tente de novo.'));
+      return;
+    }
+    const paid = (data || []).filter((o) => o.status === 'paid');
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+    const sum = (rows) => rows.reduce((s, o) => s + (o.currency === 'BRL' ? o.total_cents : 0), 0);
+    $('[data-admin-stat="count"]').textContent = String(paid.length);
+    $('[data-admin-stat="total"]').textContent = money(sum(paid), 'BRL');
+    $('[data-admin-stat="month"]').textContent = money(sum(paid.filter((o) => new Date(o.paid_at) >= monthStart)), 'BRL');
+    $('[data-admin-sales-empty]').hidden = (data || []).length > 0;
+
+    const labels = { paid: tr('libraryStatusPaid', 'Pago'), pending: tr('libraryStatusPending', 'Aguardando pagamento'), refunded: tr('libraryStatusRefunded', 'Reembolsado') };
+    list.replaceChildren(...(data || []).map((o) => {
+      const li = el('li', 'order-row');
+      const main = el('div', 'order-main');
+      main.append(el('p', 'order-items', o.items || '—'), el('p', 'order-date', `${fmtDate(o.created_at)} · ${o.buyer_email || tr('adminDeletedUser', 'conta apagada')}`));
+      const side = el('div', 'order-side');
+      side.append(el('p', 'order-total', money(o.total_cents, o.currency)), el('span', `order-status status-${o.status}`, labels[o.status] || o.status));
+      li.append(main, side);
+      return li;
+    }));
+  }
+
+  // ---------- wiring ----------
+  dialog.querySelectorAll('[data-admin-tab]').forEach((tab) => tab.addEventListener('click', () => showTab(tab.dataset.adminTab)));
+  dialog.querySelectorAll('[data-admin-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+  $('[data-admin-new]').addEventListener('click', () => openEditor(null));
+  $('[data-admin-back]').addEventListener('click', closeEditor);
+  $('[data-admin-delete]').addEventListener('click', removePack);
+  form().addEventListener('submit', save);
+  $('#adminCoverInput').addEventListener('change', uploadCover);
+  $('#adminFilesInput').addEventListener('change', uploadFiles);
+
+  menuBtn.addEventListener('click', () => {
+    document.getElementById('accountMenu').hidden = true;
+    document.getElementById('accountBtn')?.setAttribute('aria-expanded', 'false');
+    if (!isAdmin) return;
+    $('[data-admin-view="editor"]').hidden = true;
+    $('[data-admin-view="list"]').hidden = false;
+    if (!dialog.open) dialog.showModal();
+    showTab('packs');
+  });
+
+  async function checkAdmin(user) {
+    isAdmin = false;
+    if (user) {
+      const { data } = await client.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
+      isAdmin = Boolean(data);
+    }
+    menuBtn.hidden = !isAdmin;
+    if (!isAdmin && dialog.open) dialog.close();
+  }
+
+  client.auth.onAuthStateChange((_event, session) => {
+    setTimeout(() => checkAdmin(session?.user ?? null), 0);
+  });
+})();

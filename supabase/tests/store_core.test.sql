@@ -152,4 +152,26 @@ select test.ok((select count(*) from public.orders) >= 1, 'service_role lê pedi
 select test.ok((select count(*) from public.order_items) >= 1, 'service_role lê itens dos pedidos');
 reset role;
 
+\echo '--- dono: vira admin só ao confirmar o email'
+insert into private.admin_emails (email) values ('dono@exemplo.com');
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000e1', 'Dono@Exemplo.com', null);
+select test.ok(not exists (select 1 from public.admins where user_id = '00000000-0000-0000-0000-0000000000e1'), 'email não confirmado não vira admin');
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000e1';
+select test.ok(exists (select 1 from public.admins where user_id = '00000000-0000-0000-0000-0000000000e1'), 'ao confirmar, o dono vira admin (email sem diferenciar maiúsculas)');
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000e2', 'outro@exemplo.com', now());
+select test.ok(not exists (select 1 from public.admins where user_id = '00000000-0000-0000-0000-0000000000e2'), 'outro email confirmado não vira admin');
+
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000a');
+select test.ok((select count(*) from public.admins) = 0, 'cliente não vê a lista de admins');
+select test.throws('select * from public.admin_orders()', 'cliente lista vendas');
+select test.throws('select * from private.admin_emails', 'cliente lê emails de dono');
+reset role;
+set role anon; select test.as_user(null);
+select test.throws('select * from public.admin_orders()', 'visitante lista vendas');
+reset role;
+set role authenticated; select test.as_user('00000000-0000-0000-0000-0000000000e1');
+select test.ok((select count(*) from public.admins) = 1, 'dono vê só a própria linha de admin');
+select test.ok((select count(*) from public.admin_orders() where buyer_email = 'a@x.com') >= 1, 'dono vê vendas com email do comprador');
+reset role;
+
 \echo 'TODOS OS TESTES PASSARAM'
