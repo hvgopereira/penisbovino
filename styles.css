@@ -3909,6 +3909,21 @@ body.shop-mode .pixel-bg {
   gap: 0.75rem 1.5rem;
 }
 
+.auth-sender {
+  margin-bottom: 0.9rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgba(76, 194, 255, 0.3);
+  border-radius: var(--r-md);
+  background: rgba(76, 194, 255, 0.08);
+  color: #c9d3e3;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.auth-sender strong {
+  color: #fff;
+}
+
 /* ---------- Motion ---------- */
 :root {
   --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);

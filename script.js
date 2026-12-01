@@ -142,6 +142,7 @@ const i18nElements = document.querySelectorAll('[data-i18n]');
 const translations = {
   pt: {
     htmlLang: 'pt-BR',
+    authSenderNote: "O email chega com o remetente <strong>Supabase Auth</strong>. Procure por esse nome, inclusive na caixa de spam.",
     storePrev: "Packs anteriores",
     storeNext: "Próximos packs",
     storeRailLabel: "Packs em destaque",
@@ -391,6 +392,7 @@ const translations = {
   },
   en: {
     htmlLang: 'en',
+    authSenderNote: "The email comes from <strong>Supabase Auth</strong>. Look for that name, including in your spam folder.",
     storePrev: "Previous packs",
     storeNext: "Next packs",
     storeRailLabel: "Featured packs",
@@ -2062,9 +2064,14 @@ dropdownLinks.forEach(link => {
     const tabElement = document.querySelector(`[data-category="${section}"]`);
     if (tabElement) {
       tabElement.click();
-      const portfolioSection = document.getElementById('portfolio');
-      if (portfolioSection) {
-        smoothScrollTo(portfolioSection);
+      if (document.body.classList.contains('shop-mode')) {
+        // inside the shop page: leave it; the router then scrolls to the portfolio
+        window.location.hash = 'portfolio';
+      } else {
+        const portfolioSection = document.getElementById('portfolio');
+        if (portfolioSection) {
+          smoothScrollTo(portfolioSection);
+        }
       }
     }
     if ('ontouchstart' in window) {
