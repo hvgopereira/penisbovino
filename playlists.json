@@ -1,19 +1,9 @@
 {
-  "packs": [
-    {
-      "videoId": "xhTlA0ebFxw",
-      "title": "Special Easter Pack"
-    },
-    {
-      "videoId": "gulxOOlnKw8",
-      "title": "Pack Auras"
-    },
-    {
-      "videoId": "oQEOCVrkepU",
-      "title": "Wings"
-    }
-  ],
   "items": [
+    {
+      "videoId": "ixX9ELQN6ek",
+      "title": "Tyron Itens"
+    },
     {
       "videoId": "dfUVAKSzrz4",
       "title": "Celestial Vanguard Sets"
@@ -57,6 +47,32 @@
     {
       "videoId": "R4-24m6kd10",
       "title": "Scrolls"
+    },
+    {
+      "videoId": "pydUrb6VTn8",
+      "title": "Infernal Dominion Set"
+    }
+  ],
+  "monsters": [
+    {
+      "videoId": "Nhzt9FVOuZ8",
+      "title": "Goblins"
+    },
+    {
+      "videoId": "jP2Q66ndY2U",
+      "title": "Death Boss"
+    },
+    {
+      "videoId": "H_5b7I3Itts",
+      "title": "Angel Boss"
+    },
+    {
+      "videoId": "09gqxsVytnE",
+      "title": "BloodFang Bunny Boss"
+    },
+    {
+      "videoId": "7YrLnE40ZNM",
+      "title": "Dragon Boss"
     }
   ],
   "outfits": [
@@ -105,26 +121,18 @@
       "title": "King Holy Power Animation"
     }
   ],
-  "monsters": [
+  "packs": [
     {
-      "videoId": "Nhzt9FVOuZ8",
-      "title": "Goblins"
+      "videoId": "xhTlA0ebFxw",
+      "title": "Special Easter Pack"
     },
     {
-      "videoId": "jP2Q66ndY2U",
-      "title": "Death Boss"
+      "videoId": "gulxOOlnKw8",
+      "title": "Pack Auras"
     },
     {
-      "videoId": "H_5b7I3Itts",
-      "title": "Angel Boss"
-    },
-    {
-      "videoId": "09gqxsVytnE",
-      "title": "BloodFang Bunny Boss"
-    },
-    {
-      "videoId": "7YrLnE40ZNM",
-      "title": "Dragon Boss"
+      "videoId": "oQEOCVrkepU",
+      "title": "Wings"
     }
   ],
   "decorations": [
@@ -135,6 +143,22 @@
     {
       "videoId": "cgWez3NDoiU",
       "title": "Map Items 2"
+    },
+    {
+      "videoId": "-r1ZHlTJ3IQ",
+      "title": "Otponline Decorations"
+    },
+    {
+      "videoId": "BNlQImeU7aQ",
+      "title": "Auras"
+    },
+    {
+      "videoId": "hW-uthRoRVc",
+      "title": "Halloween KingAslan"
+    },
+    {
+      "videoId": "hEW6ZhJhUk8",
+      "title": "Christmas Pack 2026"
     }
   ]
 }

@@ -980,8 +980,34 @@ async function loadPlaylistFallbackData() {
   return playlistFallbackPromise;
 }
 
+// Live playlists from the Supabase function (reads YouTube server-side, cached 10 min).
+// One request for all categories; any failure falls back to playlists.json.
+let livePlaylistsPromise;
+function loadLivePlaylists() {
+  if (!livePlaylistsPromise) {
+    const base = window.HUGVO_STORE?.supabaseUrl;
+    if (!base) {
+      livePlaylistsPromise = Promise.resolve({});
+    } else {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      livePlaylistsPromise = fetch(`${base}/functions/v1/playlists`, { signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : {}))
+        .catch(() => ({}))
+        .finally(() => clearTimeout(timer));
+    }
+  }
+  return livePlaylistsPromise;
+}
+
 async function getPlaylistEntries(category, feedUrl) {
-  // 1) Local list kept up to date by the GitHub Action: one small same-origin file
+  // 0) Live list (always current)
+  const live = normalizeEntryList((await loadLivePlaylists())?.[category]);
+  if (live.length) {
+    return live;
+  }
+
+  // 1) Local list in the repository (fallback)
   const localData = await loadPlaylistFallbackData();
   const localEntries = normalizeEntryList(localData?.[category]);
   if (localEntries.length) {

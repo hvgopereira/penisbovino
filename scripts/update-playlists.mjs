@@ -1,4 +1,4 @@
-// Reads each portfolio playlist from YouTube's public RSS feed and writes
+// Reads each portfolio playlist from its YouTube page and writes
 // playlists.json, which the site loads directly (one small local file,
 // no CORS proxies). Run by .github/workflows/update-playlists.yml.
 //
@@ -24,35 +24,54 @@ function readPlaylistIds(source) {
   return ids;
 }
 
-function decodeXml(text) {
-  return text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&amp;/g, '&')
-    .trim();
-}
-
-export function parseFeed(xml) {
-  const entries = [];
-  for (const [, entry] of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
-    const videoId = entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)?.[1]?.trim();
-    const title = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1];
-    if (videoId) {
-      entries.push({ videoId, title: title ? decodeXml(title) : '' });
-    }
+// YouTube's playlist RSS feed now comes back empty, so read the playlist page
+// (ytInitialData) instead. Same parser as supabase/functions/playlists.
+export function parsePlaylistPage(html) {
+  const match = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
+  if (!match) return [];
+  let data;
+  try {
+    data = JSON.parse(match[1]);
+  } catch {
+    return [];
   }
-  return entries;
+  const out = [];
+  const seen = new Set();
+  const push = (videoId, title) => {
+    if (typeof videoId === 'string' && /^[A-Za-z0-9_-]{11}$/.test(videoId) && !seen.has(videoId)) {
+      seen.add(videoId);
+      out.push({ videoId, title: typeof title === 'string' ? title.slice(0, 200) : '' });
+    }
+  };
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    if (node.lockupViewModel?.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') {
+      const l = node.lockupViewModel;
+      push(l.contentId, l.metadata?.lockupMetadataViewModel?.title?.content);
+    }
+    if (node.playlistVideoRenderer) {
+      const r = node.playlistVideoRenderer;
+      push(r.videoId, r.title?.runs?.[0]?.text ?? r.title?.simpleText);
+    }
+    Object.values(node).forEach(walk);
+  };
+  walk(data);
+  return out;
 }
 
 async function fetchFeed(playlistId) {
-  const url = `https://www.youtube.com/feeds/videos.xml?playlist_id=${playlistId}`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const response = await fetch(`https://www.youtube.com/playlist?list=${playlistId}`, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36',
+      'Accept-Language': 'en',
+    },
+    signal: AbortSignal.timeout(15000),
+  });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
-  return parseFeed(await response.text());
+  return parsePlaylistPage(await response.text());
 }
 
 export async function main() {
