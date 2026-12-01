@@ -280,6 +280,10 @@
     closeDialog();
   });
 
+  forms.signup?.terms?.addEventListener('change', (event) => {
+    event.target.closest('.terms-check')?.classList.remove('is-invalid');
+  });
+
   forms.signup?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -297,6 +301,12 @@
       form.password_confirm.focus();
       return;
     }
+    if (!form.terms.checked) {
+      setFeedback(form, 'error', tr('termsRequiredSignup', 'Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.'));
+      form.terms.closest('.terms-check')?.classList.add('is-invalid');
+      form.terms.focus();
+      return;
+    }
 
     setBusy(form, true);
     const { error } = await client.auth.signUp({
@@ -304,7 +314,7 @@
       password,
       options: {
         emailRedirectTo: redirectUrl(),
-        data: { lang: lang(), display_name: displayName || null }
+        data: { lang: lang(), display_name: displayName || null, terms_version: config.termsVersion, terms_accepted_at: new Date().toISOString() }
       }
     });
     setBusy(form, false);

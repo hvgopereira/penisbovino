@@ -180,4 +180,17 @@ select test.throws($$update public.products set category = 'qualquer' where slug
 update public.products set compare_at_brl_cents = 3990, category = 'effects', is_featured = true where slug = 'wings';
 select test.ok((select compare_at_brl_cents from public.products where slug = 'wings') = 3990, 'promoção válida salva');
 
+\echo '--- aceite dos termos e enquadramento da capa'
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000a');
+select test.throws(format($$select public.record_order_terms(%L, '2026-12-01')$$, :'order_id3'), 'cliente grava aceite dos termos sozinho');
+select test.throws($$update public.orders set terms_version = '2026-12-01'$$, 'cliente altera aceite no pedido');
+reset role;
+set role service_role;
+select test.throws(format($$select public.record_order_terms(%L, 'qualquer')$$, :'order_id3'), 'versão dos termos inválida');
+select public.record_order_terms(:'order_id3', '2026-12-01');
+select test.ok((select terms_version = '2026-12-01' and terms_accepted_at is not null from public.orders where id = :'order_id3'), 'servidor registra o aceite no pedido');
+reset role;
+select test.throws($$update public.products set cover_zoom = 5 where slug = 'wings'$$, 'zoom fora do limite');
+select test.throws($$update public.products set cover_fit = 'stretch' where slug = 'wings'$$, 'modo de capa inválido');
+
 \echo 'TODOS OS TESTES PASSARAM'

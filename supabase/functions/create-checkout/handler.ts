@@ -14,6 +14,9 @@ export interface Order {
   order_items: OrderItem[];
 }
 
+// Version of the Terms of Use / Privacy Policy the buyer must accept (#termos on the site)
+export const TERMS_VERSION = '2026-12-01';
+
 export interface CheckoutDeps {
   siteOrigins: string[];          // origens permitidas (CORS e URLs de retorno)
   webhookUrl: string;
@@ -21,6 +24,7 @@ export interface CheckoutDeps {
   createOrder(authHeader: string): Promise<{ orderId?: string; errorCode?: string }>;
   getOrder(orderId: string): Promise<Order | null>;
   attachPreference(orderId: string, preferenceId: string): Promise<void>;
+  recordTerms(orderId: string, version: string): Promise<boolean>;
   createPreference(body: unknown, idempotencyKey: string): Promise<{ id: string; init_point: string } | null>;
 }
 
@@ -107,6 +111,7 @@ export async function handleCheckout(req: Request, deps: CheckoutDeps): Promise<
   }
   const returnUrl = safeReturnUrl(body.returnUrl, deps.siteOrigins);
   if (!returnUrl) return json(400, { error: 'invalid_return_url' }, cors);
+  if (body.termsVersion !== TERMS_VERSION) return json(400, { error: 'terms_not_accepted' }, cors);
 
   const created = await deps.createOrder(auth);
   if (!created.orderId) {
@@ -118,6 +123,9 @@ export async function handleCheckout(req: Request, deps: CheckoutDeps): Promise<
   if (!order || order.currency !== 'BRL' || !order.order_items?.length) {
     return json(500, { error: 'order_failed' }, cors);
   }
+
+  // Prova do aceite dos termos nesta compra
+  if (!(await deps.recordTerms(order.id, TERMS_VERSION))) return json(500, { error: 'order_failed' }, cors);
 
   // Conferência de consistência: soma dos itens = total do pedido
   const sum = order.order_items.reduce((s, i) => s + i.unit_price_cents, 0);

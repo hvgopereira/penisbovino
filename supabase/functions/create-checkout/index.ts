@@ -67,6 +67,12 @@ Deno.serve((req) =>
       if (error) console.error('attach_order_preference', error.message);
     },
 
+    async recordTerms(orderId, version) {
+      const { error } = await admin.rpc('record_order_terms', { p_order_id: orderId, p_terms_version: version });
+      if (error) console.error('record_order_terms', error.message);
+      return !error;
+    },
+
     async createPreference(body, idempotencyKey) {
       if (!MP_ACCESS_TOKEN) {
         console.error('MP_ACCESS_TOKEN não configurado');

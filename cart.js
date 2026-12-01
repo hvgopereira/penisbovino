@@ -358,8 +358,24 @@
   });
   cartBtn.addEventListener('click', open);
 
+  const termsBox = drawer.querySelector('[data-cart-terms]');
+  const termsInput = drawer.querySelector('[data-cart-terms-input]');
+  const termsError = drawer.querySelector('[data-cart-terms-error]');
+  termsInput?.addEventListener('change', () => {
+    termsBox.classList.remove('is-invalid');
+    termsError.hidden = true;
+  });
+
   checkoutBtn.addEventListener('click', () => {
     if (!items.length) {
+      return;
+    }
+    if (termsInput && !termsInput.checked) {
+      termsBox.classList.remove('is-invalid');
+      void termsBox.offsetWidth; // restart the shake
+      termsBox.classList.add('is-invalid');
+      termsError.hidden = false;
+      termsInput.focus();
       return;
     }
     if (!user) {

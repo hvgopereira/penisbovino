@@ -72,7 +72,10 @@
     setCheckoutBusy(true);
     try {
       const { data, error } = await client.functions.invoke('create-checkout', {
-        body: { returnUrl: `${window.location.origin}${window.location.pathname}` }
+        body: {
+          returnUrl: `${window.location.origin}${window.location.pathname}`,
+          termsVersion: window.HUGVO_STORE?.termsVersion
+        }
       });
       if (error) {
         const code = await errorCodeOf(error);
@@ -80,6 +83,7 @@
           cart_empty: tr('checkoutErrEmpty', 'Seu carrinho está vazio ou os packs não estão mais disponíveis.'),
           email_not_confirmed: tr('authErrNotConfirmed', 'Confirme seu email antes de entrar. Veja sua caixa de entrada.'),
           not_authenticated: tr('checkoutErrSession', 'Sua sessão expirou. Entre novamente.'),
+          terms_not_accepted: tr('checkoutErrTerms', 'Os termos foram atualizados. Recarregue a página e aceite novamente.'),
           payment_provider_error: tr('checkoutErrProvider', 'O Mercado Pago não respondeu. Tente de novo em instantes.')
         };
         toast(messages[code] || tr('checkoutErrGeneric', 'Não foi possível iniciar o pagamento. Tente de novo.'));

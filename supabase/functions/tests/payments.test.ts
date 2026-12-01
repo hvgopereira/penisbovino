@@ -1,5 +1,5 @@
 // deno test supabase/functions/tests/payments.test.ts
-import { handleCheckout, safeReturnUrl, buildPreference, type CheckoutDeps } from '../create-checkout/handler.ts';
+import { handleCheckout, safeReturnUrl, buildPreference, TERMS_VERSION, type CheckoutDeps } from '../create-checkout/handler.ts';
 import { handleWebhook, type WebhookDeps, type Payment } from '../mp-webhook/handler.ts';
 
 const assert = (cond: unknown, msg: string) => { if (!cond) throw new Error(msg); };
@@ -8,7 +8,7 @@ const SITE = 'https://hugvopixel.art';
 
 // ---------------------------------------------------------------- checkout
 function checkoutDeps(over: Partial<CheckoutDeps> = {}) {
-  const calls = { attached: '' , prefBody: null as any, idem: '' };
+  const calls = { attached: '' , prefBody: null as any, idem: '', terms: '' };
   const deps: CheckoutDeps = {
     siteOrigins: [SITE],
     webhookUrl: 'https://x.supabase.co/functions/v1/mp-webhook',
@@ -22,13 +22,14 @@ function checkoutDeps(over: Partial<CheckoutDeps> = {}) {
       ],
     }),
     attachPreference: async (_o, p) => { calls.attached = p; },
+    recordTerms: async (_o, v) => { calls.terms = v; return true; },
     createPreference: async (body, idem) => { calls.prefBody = body; calls.idem = idem; return { id: 'pref-1', init_point: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-1' }; },
     ...over,
   };
   return { deps, calls };
 }
-const post = (body: unknown, auth = 'Bearer good', origin = SITE) =>
-  new Request('https://fn/create-checkout', { method: 'POST', headers: { Authorization: auth, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const post = (body: Record<string, unknown>, auth = 'Bearer good', origin = SITE) =>
+  new Request('https://fn/create-checkout', { method: 'POST', headers: { Authorization: auth, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ termsVersion: TERMS_VERSION, ...body }) });
 
 Deno.test('checkout: fluxo feliz cria preferência e devolve a URL', async () => {
   const { deps, calls } = checkoutDeps();
@@ -42,6 +43,22 @@ Deno.test('checkout: fluxo feliz cria preferência e devolve a URL', async () =>
   assert(calls.prefBody.back_urls.success === `${SITE}/?pedido=${ORDER}&retorno=sucesso`, 'url de retorno limpa (sem query/hash do navegador)');
   assert(calls.prefBody.items.every((i: any) => i.currency_id === 'BRL'), 'sempre BRL');
   assert(res.headers.get('Access-Control-Allow-Origin') === SITE, 'CORS para o site');
+});
+
+Deno.test('checkout: sem aceitar os termos (ou versão antiga) -> 400, sem criar pedido', async () => {
+  let created = false;
+  const { deps } = checkoutDeps({ createOrder: async () => { created = true; return { orderId: ORDER }; } });
+  for (const termsVersion of [undefined, '', '2020-01-01']) {
+    const res = await handleCheckout(post({ returnUrl: SITE, termsVersion }), deps);
+    assert(res.status === 400 && (await res.json()).error === 'terms_not_accepted', String(termsVersion));
+  }
+  assert(!created, 'nenhum pedido criado');
+});
+
+Deno.test('checkout: aceite dos termos é gravado no pedido', async () => {
+  const { deps, calls } = checkoutDeps();
+  await handleCheckout(post({ returnUrl: SITE }), deps);
+  assert(calls.terms === TERMS_VERSION, 'versão gravada');
 });
 
 Deno.test('checkout: sem login ou token inválido -> 401', async () => {

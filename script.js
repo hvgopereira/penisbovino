@@ -76,7 +76,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   // routes (#loja) and any link while the shop page is open: let the router handle it
-  if (link.hasAttribute('data-route') || document.body.classList.contains('shop-mode')) {
+  if (link.hasAttribute('data-route') || document.body.classList.contains('shop-mode') || document.body.classList.contains('legal-mode')) {
     return;
   }
   const hash = link.getAttribute('href');
@@ -281,6 +281,20 @@ const translations = {
     authErrNetwork: "Sem conexão com o servidor. Verifique sua internet.",
     authErrGeneric: "Algo deu errado. Tente novamente.",
     authErrMismatch: "As senhas não são iguais.",
+    legalTitle: "Termos e Privacidade",
+    legalUpdated: "Última atualização: 1 de dezembro de 2026 (versão 2026-12-01)",
+    legalToc: "Nesta página",
+    legalTocTerms: "Termos de Uso",
+    legalTocPrivacy: "Política de Privacidade",
+    legalTocContact: "Contato",
+    legalContactTitle: "Dúvidas ou problemas com uma compra?",
+    legalContactText: "Fale comigo por qualquer um destes canais:",
+    footerLegal: "Termos de Uso e Privacidade",
+    termsAgreeSignup: 'Li e aceito os <a href="#termos" target="_blank" rel="noopener">Termos de Uso e a Política de Privacidade</a>.',
+    termsAgreeCheckout: 'Concordo com os <a href="#termos" target="_blank" rel="noopener">Termos de Uso</a>: licença pessoal, sem revenda ou divulgação dos arquivos e <strong>sem reembolso</strong> após a liberação do download.',
+    termsRequired: "Marque a caixa acima para continuar.",
+    termsRequiredSignup: "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.",
+    checkoutErrTerms: "Os termos foram atualizados. Recarregue a página e aceite novamente.",
     authForgotSent: "Se houver uma conta com esse email, enviamos um link para criar uma nova senha.",
     authResetDone: "Senha alterada. Você já está conectado.",
     authLinkExpired: "Esse link expirou. Entre ou peça um novo.",
@@ -531,6 +545,20 @@ const translations = {
     authErrNetwork: "Could not reach the server. Check your connection.",
     authErrGeneric: "Something went wrong. Please try again.",
     authErrMismatch: "Passwords do not match.",
+    legalTitle: "Terms & Privacy",
+    legalUpdated: "Last updated: December 1, 2026 (version 2026-12-01)",
+    legalToc: "On this page",
+    legalTocTerms: "Terms of Use",
+    legalTocPrivacy: "Privacy Policy",
+    legalTocContact: "Contact",
+    legalContactTitle: "Questions or issues with a purchase?",
+    legalContactText: "Reach me through any of these channels:",
+    footerLegal: "Terms of Use & Privacy",
+    termsAgreeSignup: 'I have read and accept the <a href="#termos" target="_blank" rel="noopener">Terms of Use and Privacy Policy</a>.',
+    termsAgreeCheckout: 'I agree to the <a href="#termos" target="_blank" rel="noopener">Terms of Use</a>: personal license, no reselling or sharing of the files and <strong>no refunds</strong> once the download is unlocked.',
+    termsRequired: "Tick the box above to continue.",
+    termsRequiredSignup: "To create your account, accept the Terms of Use and Privacy Policy.",
+    checkoutErrTerms: "The terms were updated. Reload the page and accept them again.",
     authForgotSent: "If an account exists for that email, we've sent a link to create a new password.",
     authResetDone: "Password changed. You are signed in.",
     authLinkExpired: "This link has expired. Sign in or request a new one.",
@@ -712,6 +740,8 @@ function setLanguage(lang) {
   if (appIsReady && typeof window.refreshVideoI18n === 'function') {
     window.refreshVideoI18n();
   }
+
+  window.dispatchEvent(new CustomEvent('i18n:changed', { detail: { lang } }));
 }
 
 if (langToggle) {
@@ -2092,8 +2122,8 @@ dropdownLinks.forEach(link => {
     const tabElement = document.querySelector(`[data-category="${section}"]`);
     if (tabElement) {
       tabElement.click();
-      if (document.body.classList.contains('shop-mode')) {
-        // inside the shop page: leave it; the router then scrolls to the portfolio
+      if (document.body.classList.contains('shop-mode') || document.body.classList.contains('legal-mode')) {
+        // inside the shop/terms page: leave it; the router then scrolls to the portfolio
         window.location.hash = 'portfolio';
       } else {
         const portfolioSection = document.getElementById('portfolio');
