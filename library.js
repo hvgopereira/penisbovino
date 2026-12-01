@@ -383,7 +383,7 @@
   dialog.querySelector('[data-library-retry]')?.addEventListener('click', open);
   dialog.querySelector('[data-library-browse]')?.addEventListener('click', () => {
     dialog.close();
-    document.getElementById('loja')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    store.openShop?.();
   });
 
   window.addEventListener('library:open', open);

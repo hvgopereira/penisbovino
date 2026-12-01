@@ -174,4 +174,10 @@ select test.ok((select count(*) from public.admins) = 1, 'dono vê só a própri
 select test.ok((select count(*) from public.admin_orders() where buyer_email = 'a@x.com') >= 1, 'dono vê vendas com email do comprador');
 reset role;
 
+\echo '--- catálogo: promoção válida'
+select test.throws($$update public.products set compare_at_brl_cents = 100 where slug = 'wings'$$, 'preço "de" menor que o preço atual');
+select test.throws($$update public.products set category = 'qualquer' where slug = 'wings'$$, 'categoria inválida');
+update public.products set compare_at_brl_cents = 3990, category = 'effects', is_featured = true where slug = 'wings';
+select test.ok((select compare_at_brl_cents from public.products where slug = 'wings') = 3990, 'promoção válida salva');
+
 \echo 'TODOS OS TESTES PASSARAM'

@@ -92,7 +92,7 @@
     const status = $('[data-admin-products-status]');
     status.textContent = '';
     const { data, error } = await client.from('products')
-      .select('id, slug, name_pt, name_en, description_pt, description_en, price_brl_cents, price_usd_cents, cover_path, preview_video_id, is_active, sort_order, created_at')
+      .select('id, slug, name_pt, name_en, description_pt, description_en, price_brl_cents, price_usd_cents, compare_at_brl_cents, compare_at_usd_cents, category, is_featured, cover_path, preview_video_id, is_active, sort_order, created_at')
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false });
     if (error) {
@@ -109,7 +109,9 @@
       const info = el('div', 'admin-info');
       info.append(
         el('p', 'admin-name', p.name_pt),
-        el('p', 'admin-meta', `${money(p.price_brl_cents, 'BRL')} · ${money(p.price_usd_cents, 'USD')}`)
+        el('p', 'admin-meta', `${money(p.price_brl_cents, 'BRL')} · ${money(p.price_usd_cents, 'USD')}`
+          + (p.compare_at_brl_cents ? ` · promoção (de ${money(p.compare_at_brl_cents, 'BRL')})` : '')
+          + (p.is_featured ? ' · destaque' : ''))
       );
       const pill = el('span', `admin-pill ${p.is_active ? 'is-on' : ''}`, p.is_active ? tr('adminActive', 'Ativo') : tr('adminDraft', 'Rascunho'));
       const edit = el('button', 'admin-link', tr('adminEdit', 'Editar'));
@@ -150,10 +152,15 @@
       f.preview.value = editing.preview_video_id ? `https://youtu.be/${editing.preview_video_id}` : '';
       f.sort_order.value = editing.sort_order;
       f.is_active.checked = editing.is_active;
+      f.is_featured.checked = editing.is_featured;
+      f.category.value = editing.category || 'other';
+      f.compare_brl.value = editing.compare_at_brl_cents ? centsToInput(editing.compare_at_brl_cents) : '';
+      f.compare_usd.value = editing.compare_at_usd_cents ? (editing.compare_at_usd_cents / 100).toFixed(2) : '';
       $('[data-admin-cover-preview]').src = coverUrl(editing);
       await refreshFiles();
     } else {
       f.sort_order.value = '0';
+      f.category.value = 'other';
       $('[data-admin-cover-preview]').src = 'images/packs-img.gif';
       editingFiles = [];
     }
@@ -227,6 +234,14 @@
     if (priceBrl === null || priceBrl < 100 || priceUsd === null || priceUsd < 100) {
       return feedback(status, 'error', tr('adminErrPrice', 'Preços inválidos. Use valores como 49,90 (mínimo 1,00).'));
     }
+    const optionalCents = (raw) => (String(raw || '').trim() ? parseCents(raw) : undefined);
+    const compareBrl = optionalCents(f.compare_brl.value);
+    const compareUsd = optionalCents(f.compare_usd.value);
+    if (compareBrl === null || compareUsd === null
+      || (compareBrl !== undefined && compareBrl <= priceBrl)
+      || (compareUsd !== undefined && compareUsd <= priceUsd)) {
+      return feedback(status, 'error', 'O preço original da promoção precisa ser maior que o preço atual (ou deixe em branco).');
+    }
     if (preview === null) {
       return feedback(status, 'error', tr('adminErrVideo', 'Link do YouTube inválido.'));
     }
@@ -243,7 +258,11 @@
       price_usd_cents: priceUsd,
       preview_video_id: preview || null,
       sort_order: Number.isFinite(sortOrder) ? sortOrder : 0,
-      is_active: f.is_active.checked
+      is_active: f.is_active.checked,
+      is_featured: f.is_featured.checked,
+      category: f.category.value,
+      compare_at_brl_cents: compareBrl ?? null,
+      compare_at_usd_cents: compareUsd ?? null
     };
 
     const saveBtn = f.querySelector('[type="submit"]');

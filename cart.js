@@ -354,10 +354,7 @@
   drawer.querySelectorAll('[data-cart-close]').forEach((btn) => btn.addEventListener('click', close));
   drawer.querySelector('[data-cart-browse]')?.addEventListener('click', () => {
     close();
-    const shop = document.getElementById('loja');
-    if (shop) {
-      setTimeout(() => shop.scrollIntoView({ behavior: 'smooth', block: 'start' }), 240);
-    }
+    setTimeout(() => store.openShop?.(), 240);
   });
   cartBtn.addEventListener('click', open);
 

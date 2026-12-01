@@ -75,6 +75,10 @@ document.addEventListener('click', (event) => {
   if (!link) {
     return;
   }
+  // routes (#loja) and any link while the shop page is open: let the router handle it
+  if (link.hasAttribute('data-route') || document.body.classList.contains('shop-mode')) {
+    return;
+  }
   const hash = link.getAttribute('href');
   const target = hash.length > 1 ? document.querySelector(hash) : null;
   if (!target) {
@@ -138,6 +142,33 @@ const i18nElements = document.querySelectorAll('[data-i18n]');
 const translations = {
   pt: {
     htmlLang: 'pt-BR',
+    storePrev: "Packs anteriores",
+    storeNext: "Próximos packs",
+    storeRailLabel: "Packs em destaque",
+    storeSeeAll: "Ver loja completa",
+    shopBack: "Voltar ao início",
+    shopTitle: "Loja",
+    shopSubtitle: "Todos os packs prontos para baixar. Procure, filtre e encontre o que combina com o seu servidor.",
+    shopSearch: "Buscar packs…",
+    shopSortBy: "Ordenar por",
+    shopSortFeatured: "Destaques",
+    shopSortNewest: "Mais recentes",
+    shopSortPriceAsc: "Menor preço",
+    shopSortPriceDesc: "Maior preço",
+    shopCategories: "Categorias",
+    shopClear: "Limpar filtros",
+    shopAll: "Todos",
+    shopPromo: "Em promoção",
+    shopWas: "De",
+    shopCountOne: "1 pack",
+    shopCountMany: "packs",
+    shopNoResults: "Nenhum pack encontrado com esses filtros.",
+    shopCat_outfits: "Outfits",
+    shopCat_monsters: "Monsters",
+    shopCat_items: "Items",
+    shopCat_decorations: "Decorações",
+    shopCat_effects: "Efeitos",
+    shopCat_other: "Outros",
     authErrEmailRate: "O envio de emails atingiu o limite por agora. Aguarde alguns minutos e tente de novo.",
     authErrRate: "Muitas tentativas seguidas. Aguarde um minuto e tente de novo.",
     authResend: "Reenviar email de confirmação",
@@ -360,6 +391,33 @@ const translations = {
   },
   en: {
     htmlLang: 'en',
+    storePrev: "Previous packs",
+    storeNext: "Next packs",
+    storeRailLabel: "Featured packs",
+    storeSeeAll: "See the full shop",
+    shopBack: "Back to home",
+    shopTitle: "Shop",
+    shopSubtitle: "Every pack ready to download. Search, filter and find what fits your server.",
+    shopSearch: "Search packs…",
+    shopSortBy: "Sort by",
+    shopSortFeatured: "Featured",
+    shopSortNewest: "Newest",
+    shopSortPriceAsc: "Lowest price",
+    shopSortPriceDesc: "Highest price",
+    shopCategories: "Categories",
+    shopClear: "Clear filters",
+    shopAll: "All",
+    shopPromo: "On sale",
+    shopWas: "Was",
+    shopCountOne: "1 pack",
+    shopCountMany: "packs",
+    shopNoResults: "No packs match these filters.",
+    shopCat_outfits: "Outfits",
+    shopCat_monsters: "Monsters",
+    shopCat_items: "Items",
+    shopCat_decorations: "Decorations",
+    shopCat_effects: "Effects",
+    shopCat_other: "Other",
     authErrEmailRate: "Email sending hit its limit for now. Wait a few minutes and try again.",
     authErrRate: "Too many attempts in a row. Wait a minute and try again.",
     authResend: "Resend confirmation email",
@@ -611,6 +669,13 @@ function setLanguage(lang) {
     const key = el.dataset.i18nAriaLabel;
     if (dictionary[key]) {
       el.setAttribute('aria-label', dictionary[key]);
+    }
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    const key = el.dataset.i18nPlaceholder;
+    if (dictionary[key]) {
+      el.setAttribute('placeholder', dictionary[key]);
     }
   });
 
@@ -1003,7 +1068,7 @@ async function getPlaylistEntriesCached(category) {
 
 function setupScrollReveal() {
   const revealTargets = Array.from(document.querySelectorAll(
-    '.carousel-section, .portfolio-panel, .store-section, .faq-section, .testimonials-section, .contact-section, .site-footer'
+    '.carousel-section, .portfolio-panel, #packs-home, .faq-section, .testimonials-section, .contact-section, .site-footer'
   ));
 
   // Items inside each section follow the section one by one
@@ -1279,7 +1344,7 @@ function destroyPlayersForPanel(panel) {
   playerRegistry.forEach((entry, key) => {
     if (entry.panel === panel) {
       try {
-        entry.player.destroy();
+        callPlayer(entry.player, 'destroy');
       } catch {
         // ignore destroy errors
       }
@@ -1382,7 +1447,7 @@ function syncPlayerSize(card, key) {
 
   const rect = frameWrap.getBoundingClientRect();
   if (rect.width > 0 && rect.height > 0) {
-    entry.player.setSize(Math.round(rect.width), Math.round(rect.height));
+    callPlayer(entry.player, 'setSize', Math.round(rect.width), Math.round(rect.height));
   }
 }
 
@@ -1416,8 +1481,8 @@ function expandCard(card, key) {
 
   const entry = playerRegistry.get(key);
   if (entry) {
-    entry.player.setPlaybackQuality('hd720');
-    entry.player.setPlaybackQualityRange?.('hd720');
+    callPlayer(entry.player, 'setPlaybackQuality', 'hd720');
+    callPlayer(entry.player, 'setPlaybackQualityRange', 'hd720');
   }
 }
 
@@ -1582,7 +1647,7 @@ function updateCardState(card, playerState) {
   playBtn.innerHTML = isPlaying ? SVG_PAUSE : SVG_PLAY;
   playBtn.setAttribute('aria-label', isPlaying ? t('videoPauseAria', 'Pausar video') : t('videoPlayAria', 'Reproduzir video'));
 
-  const isMuted = entry.player.isMuted();
+  const isMuted = callPlayer(entry.player, 'isMuted');
   muteBtn.innerHTML = isMuted ? SVG_MUTED : SVG_SOUND_ON;
   muteBtn.setAttribute('aria-label', isMuted ? t('videoUnmuteAria', 'Ativar som') : t('videoMuteAria', 'Desativar som'));
 }
@@ -1590,7 +1655,7 @@ function updateCardState(card, playerState) {
 function refreshVideoI18n() {
   playerRegistry.forEach(({ card, player }) => {
     updateExpandButton(card, expandedCard === card);
-    updateCardState(card, player.getPlayerState());
+    updateCardState(card, callPlayer(player, 'getPlayerState'));
 
     const fallbackReason = card.querySelector('.video-fallback-reason');
     if (fallbackReason && card.classList.contains('video-card-has-fallback')) {
@@ -1620,11 +1685,11 @@ function bindCardControls(card, key) {
       return;
     }
 
-    const state = entry.player.getPlayerState();
+    const state = callPlayer(entry.player, 'getPlayerState');
     if (state === window.YT.PlayerState.PLAYING) {
-      entry.player.pauseVideo();
+      callPlayer(entry.player, 'pauseVideo');
     } else {
-      entry.player.playVideo();
+      callPlayer(entry.player, 'playVideo');
     }
   });
 
@@ -1634,13 +1699,13 @@ function bindCardControls(card, key) {
       return;
     }
 
-    if (entry.player.isMuted()) {
-      entry.player.unMute();
-      entry.player.setVolume(100);
+    if (callPlayer(entry.player, 'isMuted')) {
+      callPlayer(entry.player, 'unMute');
+      callPlayer(entry.player, 'setVolume', 100);
     } else {
-      entry.player.mute();
+      callPlayer(entry.player, 'mute');
     }
-    updateCardState(card, entry.player.getPlayerState());
+    updateCardState(card, callPlayer(entry.player, 'getPlayerState'));
   });
 
   if (fsBtn) {
@@ -1741,11 +1806,11 @@ async function mountYouTubePlayers(panel, category) {
       shield.addEventListener('click', () => {
         const entry = playerRegistry.get(key);
         if (!entry) return;
-        const state = entry.player.getPlayerState();
+        const state = callPlayer(entry.player, 'getPlayerState');
         if (state === window.YT.PlayerState.PLAYING) {
-          entry.player.pauseVideo();
+          callPlayer(entry.player, 'pauseVideo');
         } else {
-          entry.player.playVideo();
+          callPlayer(entry.player, 'playVideo');
         }
       });
     }
@@ -1763,6 +1828,14 @@ async function mountYouTubePlayers(panel, category) {
   cards.forEach((card) => cardObserver.observe(card));
 }
 
+// YouTube registers players before they are ready; their methods appear later.
+function callPlayer(player, method, ...args) {
+  if (player && typeof player[method] === 'function') {
+    return player[method](...args);
+  }
+  return undefined;
+}
+
 function playVisiblePanelMuted() {
   const visiblePanel = document.querySelector('.panel-grid:not(.hidden)');
   if (!visiblePanel) {
@@ -1771,18 +1844,18 @@ function playVisiblePanelMuted() {
 
   playerRegistry.forEach(({ player, panel, card }) => {
     if (panel === visiblePanel) {
-      player.mute();
-      player.playVideo();
-      updateCardState(card, player.getPlayerState());
+      callPlayer(player, 'mute');
+      callPlayer(player, 'playVideo');
+      updateCardState(card, callPlayer(player, 'getPlayerState'));
     } else {
-      player.pauseVideo();
+      callPlayer(player, 'pauseVideo');
     }
   });
 }
 
 function pauseAllPlayers() {
   playerRegistry.forEach(({ player }) => {
-    player.pauseVideo();
+    callPlayer(player, 'pauseVideo');
   });
 }
 
