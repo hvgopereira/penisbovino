@@ -316,7 +316,7 @@
     const total = items.reduce((sum, p) => sum + priceCents(p), 0);
     totalEl.textContent = formatPrice(total);
     noteEl.textContent = lang() === 'en'
-      ? tr('cartNoteUsd', 'Reference price in US dollars. Final amount is confirmed at checkout.')
+      ? tr('cartNoteUsd', 'Reference price in US dollars. You pay in Brazilian reais (BRL); your bank converts it.')
       : tr('cartNoteBrl', 'Pagamento por Pix ou cartão, pelo Mercado Pago.');
   }
 

@@ -109,4 +109,31 @@ reset role;
 \echo '--- preço antigo preservado no pedido'
 select test.ok((select unit_price_cents from public.order_items where order_id = :'order_id2' and product_id = '10000000-0000-0000-0000-000000000001') = 1990, 'pedido guarda o preço da hora da compra');
 
+\echo '--- pagamento: preferência e reembolso'
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000a');
+select test.throws(format($$select public.attach_order_preference(%L, 'pref-x')$$, :'order_id2'), 'cliente grava preferência de pagamento');
+select test.throws(format($$select public.mark_order_refunded(%L, 'mp-1')$$, :'order_id2'), 'cliente marca reembolso');
+reset role;
+set role service_role;
+select test.throws(format($$select public.attach_order_preference(%L, 'pref-x')$$, :'order_id2'), 'preferência em pedido já pago');
+select test.throws(format($$select public.mark_order_refunded(%L, 'outro-pagamento')$$, :'order_id2'), 'reembolso de outro pagamento');
+select test.ok(public.mark_order_refunded(:'order_id2', 'mp-1') = 'refunded', 'reembolso correto');
+select test.ok(public.mark_order_refunded(:'order_id2', 'mp-1') = 'refunded', 'reembolso repetido é idempotente');
+reset role;
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000a');
+select test.ok(not private.owns_product('10000000-0000-0000-0000-000000000001'), 'reembolso retira o acesso ao pack');
+insert into public.cart_items (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000002');
+select public.create_order_from_cart('BRL') as order_id3 \gset
+reset role;
+set role service_role;
+select public.attach_order_preference(:'order_id3', 'pref-123');
+select test.ok((select provider_preference_id from public.orders where id = :'order_id3') = 'pref-123', 'servidor grava preferência no pedido pendente');
+reset role;
+
+\echo '--- servidor (Edge Functions) lê pedidos'
+set role service_role;
+select test.ok((select count(*) from public.orders) >= 1, 'service_role lê pedidos');
+select test.ok((select count(*) from public.order_items) >= 1, 'service_role lê itens dos pedidos');
+reset role;
+
 \echo 'TODOS OS TESTES PASSARAM'

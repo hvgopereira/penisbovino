@@ -22,7 +22,7 @@
   <link rel="dns-prefetch" href="https://api.allorigins.win" />
 
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=20261201-cart" />
+  <link rel="stylesheet" href="styles.css?v=20261201-pay" />
   <link rel="preload" as="image" href="images/home-sec-img.gif" fetchpriority="high" />
 </head>
 <body>
@@ -764,12 +764,45 @@
     <button type="button" class="store-toast-action" data-toast-action hidden></button>
   </div>
 
+  <dialog class="auth-dialog order-dialog" id="orderDialog" aria-labelledby="orderTitle">
+    <button type="button" class="auth-close" data-order-close aria-label="Fechar" data-i18n-aria-label="authClose">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+    </button>
+
+    <section data-order-view="waiting">
+      <div class="order-spinner" aria-hidden="true"></div>
+      <h2 class="auth-title" id="orderTitle" data-i18n="orderWaitingTitle">Confirmando pagamento…</h2>
+      <p class="auth-text" data-i18n="orderWaitingText">Assim que o Mercado Pago confirmar, seus packs são liberados. Com Pix isso costuma levar poucos segundos.</p>
+      <p class="auth-text auth-muted" data-i18n="orderWaitingHint">Pode fechar esta janela: a confirmação continua e os packs aparecem em Minhas compras.</p>
+    </section>
+
+    <section data-order-view="paid" hidden>
+      <img src="images/lets-talk.gif" alt="" aria-hidden="true" class="auth-art" width="72" height="78" />
+      <h2 class="auth-title" data-i18n="orderPaidTitle">Pagamento aprovado!</h2>
+      <p class="auth-text" data-i18n="orderPaidText">Obrigado pela compra. Seus packs já estão liberados para download.</p>
+      <button type="button" class="btn2 auth-submit" data-order-library data-i18n="orderGoLibrary">Ver minhas compras</button>
+    </section>
+
+    <section data-order-view="slow" hidden>
+      <h2 class="auth-title" data-i18n="orderSlowTitle">Pagamento em processamento</h2>
+      <p class="auth-text" data-i18n="orderSlowText">Ainda não recebemos a confirmação. Se você pagou, os packs aparecem em Minhas compras assim que o Mercado Pago confirmar. Se o Pix não foi pago, ele expira sozinho.</p>
+      <button type="button" class="btn2 auth-submit" data-order-close data-i18n="authContinue">Continuar</button>
+    </section>
+
+    <section data-order-view="failed" hidden>
+      <h2 class="auth-title" data-i18n="orderFailedTitle">Pagamento não concluído</h2>
+      <p class="auth-text" data-i18n="orderFailedText">Nenhum valor foi cobrado. Seu carrinho continua salvo para você tentar de novo.</p>
+      <button type="button" class="btn2 auth-submit" data-order-retry data-i18n="orderRetry">Voltar ao carrinho</button>
+    </section>
+  </dialog>
+
   <script src="vendor/supabase-js-2.119.0.min.js" defer></script>
-  <script src="store-config.js?v=20261201-cart" defer></script>
-  <script src="script.js?v=20261201-cart" defer></script>
-  <script src="auth.js?v=20261201-cart" defer></script>
-  <script src="store.js?v=20261201-cart" defer></script>
-  <script src="cart.js?v=20261201-cart" defer></script>
+  <script src="store-config.js?v=20261201-pay" defer></script>
+  <script src="script.js?v=20261201-pay" defer></script>
+  <script src="auth.js?v=20261201-pay" defer></script>
+  <script src="store.js?v=20261201-pay" defer></script>
+  <script src="cart.js?v=20261201-pay" defer></script>
+  <script src="checkout.js?v=20261201-pay" defer></script>
 </body>
 </html>
 

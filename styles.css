@@ -2784,6 +2784,56 @@ form.is-busy .auth-submit {
   display: none;
 }
 
+
+/* ---------- Checkout / order status ---------- */
+.cart-checkout.is-loading {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.order-dialog .auth-text {
+  margin-bottom: 0.75rem;
+}
+
+/* pixel spinner: four blocks taking turns */
+.order-spinner {
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.order-spinner::before,
+.order-spinner::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* four dim blocks (static track) */
+.order-spinner::after {
+  background: rgba(76, 194, 255, 0.2);
+  box-shadow: 1.5rem 0 0 rgba(76, 194, 255, 0.2), 0 1.5rem 0 rgba(76, 194, 255, 0.2), 1.5rem 1.5rem 0 rgba(76, 194, 255, 0.2);
+}
+
+/* the lit block walking around */
+.order-spinner::before {
+  z-index: 1;
+  background: var(--sky);
+  box-shadow: 0 0 10px rgba(76, 194, 255, 0.6);
+  animation: pixel-spin 1.2s steps(1) infinite;
+}
+
+@keyframes pixel-spin {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(1.5rem, 0); }
+  50%  { transform: translate(1.5rem, 1.5rem); }
+  75%  { transform: translate(0, 1.5rem); }
+}
+
 /* ---------- Motion ---------- */
 :root {
   --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);

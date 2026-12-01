@@ -1,0 +1,7 @@
+# Edge Functions
+[functions.create-checkout]
+verify_jwt = true
+
+# Called by Mercado Pago (no Supabase login); the handler validates everything
+[functions.mp-webhook]
+verify_jwt = false
