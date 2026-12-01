@@ -3495,6 +3495,33 @@ form.is-busy .auth-submit {
   }
 }
 
+.auth-resend {
+  justify-self: center;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--sky);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.auth-resend:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-resend:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.auth-resend[hidden] {
+  display: none;
+}
+
 /* ---------- Motion ---------- */
 :root {
   --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);

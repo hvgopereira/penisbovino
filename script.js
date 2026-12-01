@@ -138,6 +138,10 @@ const i18nElements = document.querySelectorAll('[data-i18n]');
 const translations = {
   pt: {
     htmlLang: 'pt-BR',
+    authErrEmailRate: "O envio de emails atingiu o limite por agora. Aguarde alguns minutos e tente de novo.",
+    authErrRate: "Muitas tentativas seguidas. Aguarde um minuto e tente de novo.",
+    authResend: "Reenviar email de confirmação",
+    authResent: "Enviamos um novo link. Veja sua caixa de entrada e o spam.",
     libraryTitle: "Minhas compras",
     libraryError: "Não foi possível carregar suas compras.",
     libraryEmptyTitle: "Você ainda não tem packs",
@@ -241,7 +245,6 @@ const translations = {
     authErrInvalid: "Email ou senha incorretos.",
     authErrNotConfirmed: "Confirme seu email antes de entrar. Veja sua caixa de entrada.",
     authErrWeak: "A senha precisa de pelo menos 8 caracteres, com letras e números.",
-    authErrRate: "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
     authErrSame: "A nova senha precisa ser diferente da atual.",
     authErrNetwork: "Sem conexão com o servidor. Verifique sua internet.",
     authErrGeneric: "Algo deu errado. Tente novamente.",
@@ -357,6 +360,10 @@ const translations = {
   },
   en: {
     htmlLang: 'en',
+    authErrEmailRate: "Email sending hit its limit for now. Wait a few minutes and try again.",
+    authErrRate: "Too many attempts in a row. Wait a minute and try again.",
+    authResend: "Resend confirmation email",
+    authResent: "We sent a new link. Check your inbox and spam folder.",
     libraryTitle: "My purchases",
     libraryError: "Could not load your purchases.",
     libraryEmptyTitle: "You don't have any packs yet",
@@ -460,7 +467,6 @@ const translations = {
     authErrInvalid: "Incorrect email or password.",
     authErrNotConfirmed: "Please confirm your email before signing in. Check your inbox.",
     authErrWeak: "Password needs at least 8 characters, with letters and numbers.",
-    authErrRate: "Too many attempts. Wait a few minutes and try again.",
     authErrSame: "The new password must be different from the current one.",
     authErrNetwork: "Could not reach the server. Check your connection.",
     authErrGeneric: "Something went wrong. Please try again.",

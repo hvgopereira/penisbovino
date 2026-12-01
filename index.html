@@ -617,6 +617,7 @@
           </label>
           <p class="auth-feedback" role="status" aria-live="polite"></p>
           <button type="submit" class="btn2 auth-submit" data-i18n="authLoginBtn">Entrar</button>
+          <button type="button" class="auth-resend" data-auth-resend="login" hidden>Reenviar email de confirmação</button>
       </form>
       <p class="auth-links">
         <a href="#" data-auth-goto="forgot" data-i18n="authForgotLink">Esqueci minha senha</a>
@@ -700,7 +701,9 @@
       <h2 class="auth-title" data-i18n="authSentTitle">Confirme seu email</h2>
       <p class="auth-text"><span data-i18n="authSentText">Enviamos um link de confirmação para</span> <strong data-auth-sent-email></strong>.</p>
       <p class="auth-text auth-muted" data-i18n="authSentHint">Não chegou? Veja a caixa de spam. O link vale por 1 hora.</p>
+      <p class="auth-feedback" data-auth-sent-feedback role="status" aria-live="polite"></p>
       <button type="button" class="btn2 auth-submit" data-auth-goto="login" data-i18n="authLoginLink">Entrar</button>
+      <button type="button" class="auth-resend" data-auth-resend="sent">Reenviar email de confirmação</button>
     </section>
 
     <section data-auth-view="welcome" hidden>

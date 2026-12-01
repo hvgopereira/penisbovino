@@ -113,8 +113,11 @@
     if (code === 'weak_password' || msg.includes('password should')) {
       return tr('authErrWeak', 'A senha precisa de pelo menos 8 caracteres, com letras e números.');
     }
-    if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || msg.includes('rate limit')) {
-      return tr('authErrRate', 'Muitas tentativas. Aguarde alguns minutos e tente de novo.');
+    if (code === 'over_email_send_rate_limit' || msg.includes('email rate limit')) {
+      return tr('authErrEmailRate', 'O envio de emails atingiu o limite por agora. Aguarde alguns minutos e tente de novo.');
+    }
+    if (code === 'over_request_rate_limit' || msg.includes('rate limit')) {
+      return tr('authErrRate', 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.');
     }
     if (code === 'same_password') {
       return tr('authErrSame', 'A nova senha precisa ser diferente da atual.');
@@ -205,6 +208,51 @@
     });
   });
 
+  // ---------- resend confirmation email ----------
+  const resendFromSent = dialog.querySelector('[data-auth-resend="sent"]');
+  const resendFromLogin = dialog.querySelector('[data-auth-resend="login"]');
+  const COOLDOWN_S = 60;
+
+  function startCooldown(btn) {
+    if (!btn) return;
+    clearInterval(btn._timer);
+    let left = COOLDOWN_S;
+    const label = () => `${tr('authResend', 'Reenviar email de confirmação')} (${left}s)`;
+    btn.disabled = true;
+    btn.textContent = label();
+    btn._timer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(btn._timer);
+        btn.disabled = false;
+        btn.textContent = tr('authResend', 'Reenviar email de confirmação');
+        return;
+      }
+      btn.textContent = label();
+    }, 1000);
+  }
+
+  async function resend(btn, feedbackTarget) {
+    const email = btn?.dataset.email;
+    if (!email || btn.disabled) return;
+    btn.disabled = true;
+    const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectUrl() } });
+    if (error) {
+      btn.disabled = false;
+      feedbackTarget(error.code === 'over_email_send_rate_limit' || /rate limit/i.test(error.message || '') ? 'error' : 'error', errorMessage(error));
+      return;
+    }
+    feedbackTarget('success', tr('authResent', 'Enviamos um novo link. Veja sua caixa de entrada e o spam.'));
+    startCooldown(btn);
+  }
+
+  resendFromSent?.addEventListener('click', () => resend(resendFromSent, (kind, msg) => {
+    const box = dialog.querySelector('[data-auth-sent-feedback]');
+    box.dataset.kind = kind;
+    box.textContent = msg;
+  }));
+  resendFromLogin?.addEventListener('click', () => resend(resendFromLogin, (kind, msg) => setFeedback(forms.login, kind, msg)));
+
   // ---------- forms ----------
   const forms = {
     login: dialog.querySelector('#authLoginForm'),
@@ -223,8 +271,12 @@
     setBusy(form, false);
     if (error) {
       setFeedback(form, 'error', errorMessage(error));
+      const notConfirmed = error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message || '');
+      resendFromLogin.hidden = !notConfirmed;
+      resendFromLogin.dataset.email = email;
       return;
     }
+    resendFromLogin.hidden = true;
     closeDialog();
   });
 
@@ -262,6 +314,8 @@
     }
     // Same message whether or not the email already had an account
     dialog.querySelector('[data-auth-sent-email]').textContent = email;
+    resendFromSent.dataset.email = email;
+    startCooldown(resendFromSent);
     showView('sent');
   });
 
