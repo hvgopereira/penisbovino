@@ -22,7 +22,7 @@
   <link rel="dns-prefetch" href="https://api.allorigins.win" />
 
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=20261201-auth" />
+  <link rel="stylesheet" href="styles.css?v=20261201-store" />
   <link rel="preload" as="image" href="images/home-sec-img.gif" fetchpriority="high" />
 </head>
 <body>
@@ -65,6 +65,7 @@
         <a href="#monsters" class="nav-link" data-i18n="navMonsters">Monsters</a>
         <a href="#packs" class="nav-link" data-i18n="navPacks">Packs</a>
         <a href="#decorations" class="nav-link" data-i18n="navDecorations">Decorations</a>
+        <a href="#loja" class="nav-link" data-i18n="navStore">Loja</a>
         <a href="#contact" class="nav-link" data-i18n="navContact">Contato</a>
       </nav>
     </aside>
@@ -118,6 +119,10 @@
                 </a>
               </div>
             </div>
+            <a href="#loja" class="topnav-item">
+              <img src="images/packs-img.gif" alt="" class="nav-icon" aria-hidden="true" width="32" height="32" />
+              <span data-i18n="topStore">Loja</span>
+            </a>
             <a href="#contact" class="topnav-item topnav-cta">
               <img src="images/contact-img.gif" alt="" class="nav-icon" aria-hidden="true" width="32" height="32" />
               <span data-i18n="topContact">Contato</span>
@@ -290,6 +295,22 @@
             <div class="panel-grid hidden" id="packs-panel"></div>
             <div id="decorations" class="section-anchor"></div>
             <div class="panel-grid hidden" id="decorations-panel"></div>
+          </div>
+        </section>
+
+        <section class="section store-section" id="loja" aria-labelledby="storeTitle">
+          <header class="section-head">
+            <div class="section-title-row">
+              <h2 class="section-title" id="storeTitle" data-i18n="storeTitle">Packs à pronta entrega</h2>
+              <img src="images/packs-img.gif" alt="" aria-hidden="true" class="section-title-art section-title-icon" width="32" height="32" loading="lazy" />
+            </div>
+            <p class="section-subtitle" data-i18n="storeSubtitle">Sprites prontos para usar no seu servidor. Compre e baixe na hora.</p>
+          </header>
+          <div class="store-grid" id="storeGrid" aria-live="polite"></div>
+          <p class="store-empty" id="storeEmpty" hidden data-i18n="storeEmpty">Novos packs chegando em breve.</p>
+          <div class="store-error" id="storeError" hidden>
+            <p data-i18n="storeError">Não foi possível carregar os packs agora.</p>
+            <button type="button" class="store-retry" id="storeRetry" data-i18n="storeRetry">Tentar de novo</button>
           </div>
         </section>
 
@@ -683,10 +704,30 @@
     </section>
   </dialog>
 
+  <dialog class="product-dialog" id="productDialog" aria-labelledby="productDialogTitle">
+    <button type="button" class="auth-close" data-product-close aria-label="Fechar" data-i18n-aria-label="authClose">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+    </button>
+    <div class="product-dialog-cover">
+      <img src="images/packs-img.gif" alt="" data-product-cover />
+    </div>
+    <div class="product-dialog-body">
+      <h2 class="auth-title" id="productDialogTitle" data-product-name></h2>
+      <p class="product-dialog-price" data-product-price></p>
+      <p class="product-dialog-desc" data-product-desc></p>
+      <a class="product-preview-link" data-product-preview href="#" target="_blank" rel="noopener noreferrer" hidden>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5 3l8 5-8 5z" fill="currentColor"/></svg>
+        <span data-i18n="storePreview">Ver prévia no YouTube</span>
+      </a>
+      <button type="button" class="btn2 product-add" data-add-to-cart hidden data-i18n="storeAddToCart">Adicionar ao carrinho</button>
+    </div>
+  </dialog>
+
   <script src="vendor/supabase-js-2.119.0.min.js" defer></script>
-  <script src="store-config.js?v=20261201-auth" defer></script>
-  <script src="script.js?v=20261201-auth" defer></script>
-  <script src="auth.js?v=20261201-auth" defer></script>
+  <script src="store-config.js?v=20261201-store" defer></script>
+  <script src="script.js?v=20261201-store" defer></script>
+  <script src="auth.js?v=20261201-store" defer></script>
+  <script src="store.js?v=20261201-store" defer></script>
 </body>
 </html>
 

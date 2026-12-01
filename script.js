@@ -128,6 +128,16 @@ const i18nElements = document.querySelectorAll('[data-i18n]');
 const translations = {
   pt: {
     htmlLang: 'pt-BR',
+    topStore: "Loja",
+    navStore: "Loja",
+    storeTitle: "Packs à pronta entrega",
+    storeSubtitle: "Sprites prontos para usar no seu servidor. Compre e baixe na hora.",
+    storeEmpty: "Novos packs chegando em breve.",
+    storeError: "Não foi possível carregar os packs agora.",
+    storeRetry: "Tentar de novo",
+    storeDetails: "Ver detalhes",
+    storePreview: "Ver prévia no YouTube",
+    storeAddToCart: "Adicionar ao carrinho",
     accountLogin: "Entrar",
     accountMine: "Minha conta",
     accountLogout: "Sair",
@@ -279,6 +289,16 @@ const translations = {
   },
   en: {
     htmlLang: 'en',
+    topStore: "Shop",
+    navStore: "Shop",
+    storeTitle: "Ready-made packs",
+    storeSubtitle: "Sprites ready to use on your server. Buy and download instantly.",
+    storeEmpty: "New packs coming soon.",
+    storeError: "Could not load the packs right now.",
+    storeRetry: "Try again",
+    storeDetails: "View details",
+    storePreview: "Watch preview on YouTube",
+    storeAddToCart: "Add to cart",
     accountLogin: "Sign in",
     accountMine: "My account",
     accountLogout: "Sign out",
@@ -472,6 +492,10 @@ function setLanguage(lang) {
 
   if (appIsReady && typeof window.refreshTestimonialsI18n === 'function') {
     window.refreshTestimonialsI18n();
+  }
+
+  if (typeof window.refreshStoreI18n === 'function') {
+    window.refreshStoreI18n();
   }
 
   if (typeof window.refreshAuthI18n === 'function') {
@@ -839,7 +863,7 @@ async function getPlaylistEntriesCached(category) {
 
 function setupScrollReveal() {
   const revealTargets = Array.from(document.querySelectorAll(
-    '.carousel-section, .portfolio-panel, .faq-section, .testimonials-section, .contact-section, .site-footer'
+    '.carousel-section, .portfolio-panel, .store-section, .faq-section, .testimonials-section, .contact-section, .site-footer'
   ));
 
   // Items inside each section follow the section one by one
