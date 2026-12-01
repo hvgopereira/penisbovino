@@ -50,7 +50,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  /* in-page links are eased by script.js */
   scroll-padding-top: var(--header-h);
   overflow-x: clip;
 }
@@ -639,7 +639,7 @@ body.sidebar-open .sidebar-overlay {
 .hero-identity {
   display: inline-flex;
   flex-direction: column;
-  margin-top: 0.5rem;
+  margin-top: 0.15rem;
 }
 
 .subn-row {
@@ -685,6 +685,7 @@ body.sidebar-open .sidebar-overlay {
 .hero-gif {
   width: clamp(64px, 7.5vw, 100px);
   height: auto;
+  margin-top: -1.5rem; /* rises beside the name instead of pushing it down */
   margin-bottom: 1.4rem;
 }
 
@@ -2103,10 +2104,6 @@ body.video-expanded-open::before {
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   /* Entrance and scroll animations stay on (requested by the site owner);
      only the endless decorative loops stop. The server marquee keeps moving. */
   .pixel-dot {

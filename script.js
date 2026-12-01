@@ -32,6 +32,49 @@ function setupHeaderScrollState() {
 
 setupHeaderScrollState();
 
+// Smooth, eased scrolling for every in-page link (header, menu, buttons).
+// Done in JS so it behaves the same in every browser and system setting.
+function smoothScrollTo(target) {
+  const header = document.querySelector('.topbar');
+  const offset = (header ? header.offsetHeight : 0) + 8;
+  const startY = window.scrollY;
+  const endY = Math.max(0, target.getBoundingClientRect().top + startY - offset);
+  const distance = endY - startY;
+  if (Math.abs(distance) < 2) {
+    return;
+  }
+  const duration = Math.min(1100, Math.max(450, Math.abs(distance) * 0.45));
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const startTime = performance.now();
+
+  function step(now) {
+    const progress = Math.min(1, (now - startTime) / duration);
+    window.scrollTo({ top: startY + distance * ease(progress), behavior: 'instant' });
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented) {
+    return;
+  }
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) {
+    return;
+  }
+  const hash = link.getAttribute('href');
+  const target = hash.length > 1 ? document.querySelector(hash) : null;
+  if (!target) {
+    return;
+  }
+  event.preventDefault();
+  smoothScrollTo(target);
+  history.replaceState(null, '', hash);
+});
+
 document.querySelectorAll('[data-year]').forEach((el) => {
   el.textContent = String(new Date().getFullYear());
 });
@@ -109,7 +152,7 @@ const translations = {
     carouselTitle: 'Servidores atendidos',
     faqLabel: 'FAQ',
     faqTitle: 'Perguntas frequentes',
-    faqSubtitle: 'Tudo que você precisa saber sobre nossos produtos.',
+    faqSubtitle: 'Tudo que você precisa saber sobre o meu trabalho.',
     faqQuestion1: 'Como funciona a contratação?',
     faqAnswer1Line1: '<strong>Processo de trabalho e pagamento</strong>',
     faqAnswer1Line2: '<strong>Definição do pedido:</strong> Primeiramente, preciso levantar todas as informações necessárias para compreender exatamente o que o cliente deseja.',
@@ -125,10 +168,10 @@ const translations = {
     faqAnswer3Line2: '<strong>Formato dos arquivos:</strong> Sprite Sheet completo ou frames separados individualmente, conforme sua preferência.',
     faqAnswer3Line3: '<strong>Opções adicionais:</strong> Durante a comunicação, podemos combinar para que eu já forneça a sprite montada especificamente para sua versão, nos formatos OBD ou AEC, conforme acessibilidade e necessidade do projeto.',
     faqQuestion4: 'Qual a política de reembolso?',
-    faqAnswer4Line1: 'Após a conclusão do trabalho e entrega dos arquivos, não há reembolso. Durante o processo, antes da finalização, alterações são realizadas sem custo adicional. Caso não esteja satisfeito antes do pagamento final, faremos ajustes até sua aprovação.',
+    faqAnswer4Line1: 'Após a conclusão do trabalho e entrega dos arquivos, não há reembolso. Durante o processo, antes da finalização, alterações são realizadas sem custo adicional. Caso não esteja satisfeito antes do pagamento final, farei ajustes até sua aprovação.',
     testimonialsLabel: 'Feedbacks',
     testimonialsTitle: 'Depoimentos',
-    testimonialsSubtitle: 'Comunidade confiante no nosso trabalho',
+    testimonialsSubtitle: 'Comunidade confiante no meu trabalho',
     testimonialsPrevAria: 'Ver feedback anterior',
     testimonialsNextAria: 'Ver próximo feedback',
     testimonialsDotAria: 'Ir para o grupo de feedback',
@@ -216,7 +259,7 @@ const translations = {
     carouselTitle: 'Servers I\'ve worked with',
     faqLabel: 'FAQ',
     faqTitle: 'Frequently asked questions',
-    faqSubtitle: 'Everything you need to know about our products.',
+    faqSubtitle: 'Everything you need to know about my work.',
     faqQuestion1: 'How does hiring work?',
     faqAnswer1Line1: '<strong>Work process and payment</strong>',
     faqAnswer1Line2: '<strong>Order definition:</strong> First, I gather all required information to understand exactly what the client needs.',
@@ -232,10 +275,10 @@ const translations = {
     faqAnswer3Line2: '<strong>File format:</strong> Full sprite sheet or individually separated frames, according to your preference.',
     faqAnswer3Line3: '<strong>Additional options:</strong> During communication, we can agree that I also deliver the sprite already assembled for your version in OBD or AEC formats, according to project needs.',
     faqQuestion4: 'What is the refund policy?',
-    faqAnswer4Line1: 'After the work is completed and files are delivered, refunds are not available. During production, before finalization, adjustments are made at no extra cost. If you are not satisfied before final payment, we keep refining until approval.',
+    faqAnswer4Line1: 'After the work is completed and files are delivered, refunds are not available. During production, before finalization, adjustments are made at no extra cost. If you are not satisfied before final payment, I keep refining until approval.',
     testimonialsLabel: 'Feedback',
     testimonialsTitle: 'Testimonials',
-    testimonialsSubtitle: 'A community that trusts our work',
+    testimonialsSubtitle: 'A community that trusts my work',
     testimonialsPrevAria: 'View previous feedback',
     testimonialsNextAria: 'View next feedback',
     testimonialsDotAria: 'Go to feedback group',
@@ -1656,7 +1699,7 @@ dropdownLinks.forEach(link => {
       tabElement.click();
       const portfolioSection = document.getElementById('portfolio');
       if (portfolioSection) {
-        portfolioSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        smoothScrollTo(portfolioSection);
       }
     }
     if ('ontouchstart' in window) {
