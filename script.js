@@ -21,6 +21,16 @@ function applyBasicImageProtection() {
 
 applyBasicImageProtection();
 
+// Opened as a file (file://): videos, login and the shop cannot work. Say how to open it.
+if (window.location.protocol === 'file:') {
+  const warn = document.createElement('div');
+  warn.className = 'file-warning';
+  warn.setAttribute('role', 'alert');
+  warn.textContent = 'Você abriu o site como arquivo, então vídeos, login e loja não funcionam. '
+    + 'Feche esta aba e dê dois cliques em "open_site.bat" na pasta do projeto (abre em http://localhost:8080).';
+  document.body.prepend(warn);
+}
+
 // Header gets a solid background once the page scrolls
 function setupHeaderScrollState() {
   const update = () => {

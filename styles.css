@@ -876,8 +876,11 @@ body.sidebar-open .sidebar-overlay {
 
 /* ---------- Partners carousel ---------- */
 .carousel-section {
-  --logo-width: clamp(110px, 13vw, 160px);
-  --logo-gap: clamp(1.5rem, 3.5vw, 3.25rem);
+  /* each logo has its own height (--h, set in the HTML) computed from its
+     shape and how much of it is filled, so all logos weigh about the same;
+     width follows the image, so the gap between logos is truly uniform */
+  --logo-scale: 1.15;
+  --logo-gap: clamp(2.25rem, 4.5vw, 4rem);
   margin-top: clamp(1rem, 2.5vw, 1.75rem);
 }
 
@@ -954,7 +957,8 @@ body.sidebar-open .sidebar-overlay {
   align-items: center;
   gap: var(--logo-gap);
   flex-shrink: 0;
-  padding: 1.25rem calc(var(--logo-gap) / 2);
+  min-height: 6.5rem;
+  padding: 1rem calc(var(--logo-gap) / 2);
 }
 
 @keyframes logos-scroll {
@@ -963,17 +967,13 @@ body.sidebar-open .sidebar-overlay {
 }
 
 .brand-img {
-  width: var(--logo-width);
-  height: clamp(48px, 6vw, 72px);
+  width: auto;
+  height: calc(var(--h, 56) * 1px * var(--logo-scale));
   object-fit: contain;
   flex-shrink: 0;
   opacity: 0.78;
   filter: saturate(0.85);
   transition: opacity 0.25s ease, filter 0.25s ease, transform 0.25s ease;
-}
-
-.brand-img-large {
-  height: clamp(60px, 7.5vw, 92px);
 }
 
 .brand-img:hover {
@@ -3469,6 +3469,29 @@ form.is-busy .auth-submit {
   .admin-row .admin-pill {
     grid-column: 2;
     justify-self: start;
+  }
+}
+
+/* shown only when the site is opened as a local file */
+.file-warning {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  padding: 0.75rem 1rem;
+  background: #f0c35a;
+  color: #1a1203;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .carousel-section {
+    --logo-scale: 0.85;
+  }
+
+  .carousel-set {
+    min-height: 5rem;
   }
 }
 
