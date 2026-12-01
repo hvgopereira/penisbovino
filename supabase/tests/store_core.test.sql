@@ -1,0 +1,112 @@
+-- Security tests for 20261201000000_store_core.sql (run with run-local-tests.sh)
+\set ON_ERROR_STOP on
+\set QUIET on
+set client_min_messages = notice;
+
+-- ---------- fixtures (as postgres) ----------
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+ ('00000000-0000-0000-0000-00000000000a', 'a@x.com', now(), '{"lang":"en","display_name":"Ana"}'),
+ ('00000000-0000-0000-0000-00000000000b', 'b@x.com', now(), '{"lang":"xx"}'),
+ ('00000000-0000-0000-0000-00000000000c', 'c@x.com', null,  '{}'),
+ ('00000000-0000-0000-0000-00000000000d', 'admin@x.com', now(), '{}');
+insert into public.admins (user_id) values ('00000000-0000-0000-0000-00000000000d');
+insert into public.products (id, slug, name_pt, name_en, price_brl_cents, price_usd_cents, is_active) values
+ ('10000000-0000-0000-0000-000000000001', 'pack-auras', 'Pack Auras', 'Auras Pack', 1990, 499, true),
+ ('10000000-0000-0000-0000-000000000002', 'wings',      'Asas',       'Wings',      2990, 699, true),
+ ('10000000-0000-0000-0000-000000000003', 'secret',     'Rascunho',   'Draft',      9990, 1999, false);
+insert into public.product_files (product_id, storage_path, file_name) values
+ ('10000000-0000-0000-0000-000000000001', 'packs/auras.zip', 'auras.zip');
+
+\echo '--- perfis criados automaticamente'
+select test.ok((select count(*) from public.profiles) = 4, 'trigger cria um perfil por conta');
+select test.ok((select preferred_language from public.profiles where id = '00000000-0000-0000-0000-00000000000b') = 'pt', 'idioma inválido vira pt');
+
+\echo '--- visitante (anon)'
+set role anon; select test.as_user(null);
+select test.ok((select count(*) from public.products) = 2, 'anon vê só packs ativos');
+select test.throws('select * from public.product_files', 'anon lê arquivos dos packs');
+select test.throws('select * from public.orders', 'anon lê pedidos');
+select test.throws('select public.create_order_from_cart()', 'anon cria pedido');
+select test.throws($$insert into public.products (slug,name_pt,name_en,price_brl_cents,price_usd_cents) values ('x','x','x',100,100)$$, 'anon cria produto');
+reset role;
+
+\echo '--- cliente A'
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000a');
+select test.ok((select count(*) from public.products) = 2, 'cliente não vê pack inativo');
+select test.ok((select count(*) from public.product_files) = 0, 'cliente não vê arquivos dos packs');
+-- update sem permissão de linha não gera erro, só não altera nada: conferido abaixo
+update public.products set price_brl_cents = 100;
+select test.ok((select price_brl_cents from public.products where slug = 'pack-auras') = 1990, 'cliente não consegue alterar preço');
+select test.throws($$insert into public.admins values ('00000000-0000-0000-0000-00000000000a')$$, 'cliente se torna admin');
+select test.ok(not public.is_admin(), 'cliente não é admin');
+select test.ok((select count(*) from public.profiles) = 1, 'cliente vê só o próprio perfil');
+update public.profiles set display_name = 'Ana B.';
+select test.ok((select display_name from public.profiles) = 'Ana B.', 'cliente edita o próprio nome');
+select test.throws($$update public.profiles set id = '00000000-0000-0000-0000-00000000000b'$$, 'cliente troca o id do perfil');
+select test.throws($$update public.profiles set created_at = now() - interval '1 year'$$, 'cliente altera created_at');
+
+insert into public.cart_items (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000001');
+insert into public.cart_items (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000002');
+select test.throws($$insert into public.cart_items (user_id, product_id) values ('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000001')$$, 'cliente coloca item no carrinho de outro');
+select test.throws($$insert into public.cart_items (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000003')$$, 'cliente adiciona pack inativo');
+select test.throws($$insert into public.cart_items (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000001')$$, 'item duplicado no carrinho');
+select test.throws($$insert into public.orders (user_id, currency, total_cents) values ('00000000-0000-0000-0000-00000000000a','BRL',1)$$, 'cliente cria pedido direto com preço próprio');
+select test.throws($$select public.create_order_from_cart('EUR')$$, 'moeda inválida');
+
+select public.create_order_from_cart('BRL') as order_id \gset
+select test.ok((select total_cents from public.orders where id = :'order_id') = 4980, 'total calculado pelo servidor (19,90 + 29,90)');
+select test.ok((select count(*) from public.order_items where order_id = :'order_id') = 2, 'itens copiados para o pedido');
+select test.throws($$update public.orders set status = 'paid'$$, 'cliente marca o próprio pedido como pago');
+select test.throws(format($$select public.mark_order_paid(%L, 'fake', 4980, 'BRL')$$, :'order_id'), 'cliente chama mark_order_paid');
+select test.ok(not public.owns_product('10000000-0000-0000-0000-000000000001'), 'pedido pendente não dá posse');
+
+select public.create_order_from_cart('BRL') as order_id2 \gset
+select test.ok((select status from public.orders where id = :'order_id') = 'cancelled', 'novo pedido cancela o pendente anterior');
+reset role;
+
+\echo '--- cliente B (isolamento)'
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000b');
+select test.ok((select count(*) from public.orders) = 0, 'B não vê pedidos de A');
+select test.ok((select count(*) from public.order_items) = 0, 'B não vê itens de A');
+select test.ok((select count(*) from public.cart_items) = 0, 'B não vê carrinho de A');
+delete from public.cart_items;
+reset role;
+select test.ok((select count(*) from public.cart_items) = 2, 'B não apaga carrinho de A');
+
+\echo '--- conta sem email confirmado'
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000c');
+insert into public.cart_items (user_id, product_id) values ('00000000-0000-0000-0000-00000000000c', '10000000-0000-0000-0000-000000000001');
+select test.throws($$select public.create_order_from_cart()$$, 'pedido sem email confirmado');
+reset role;
+
+\echo '--- webhook (service_role)'
+set role service_role;
+select test.throws(format($$select public.mark_order_paid(%L, 'mp-1', 100, 'BRL')$$, :'order_id2'), 'pagamento com valor errado');
+select test.throws(format($$select public.mark_order_paid(%L, 'mp-1', 4980, 'USD')$$, :'order_id2'), 'pagamento com moeda errada');
+select test.ok(public.mark_order_paid(:'order_id2', 'mp-1', 4980, 'BRL') = 'paid', 'pagamento correto marca como pago');
+select test.ok(public.mark_order_paid(:'order_id2', 'mp-1', 4980, 'BRL') = 'paid', 'webhook repetido é idempotente');
+select test.throws(format($$select public.mark_order_paid(%L, 'mp-2', 4980, 'BRL')$$, :'order_id2'), 'segundo pagamento diferente no mesmo pedido');
+reset role;
+
+\echo '--- depois do pagamento'
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000a');
+select test.ok(public.owns_product('10000000-0000-0000-0000-000000000001'), 'A possui o pack pago');
+select test.ok((select count(*) from public.cart_items) = 0, 'itens pagos saíram do carrinho');
+select test.throws($$insert into public.cart_items (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000001')$$, 'recomprar pack já comprado');
+select test.ok((select count(*) from public.product_files) = 0, 'comprar não libera a tabela de arquivos (entrega será por link temporário)');
+reset role;
+
+\echo '--- admin'
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000d');
+select test.ok(public.is_admin(), 'admin reconhecido');
+select test.ok((select count(*) from public.products) = 3, 'admin vê packs inativos');
+update public.products set price_brl_cents = 2490 where slug = 'pack-auras';
+select test.ok((select price_brl_cents from public.products where slug = 'pack-auras') = 2490, 'admin altera preço');
+select test.ok((select count(*) from public.orders) = 2, 'admin vê todos os pedidos');
+select test.throws($$update public.orders set status = 'refunded'$$, 'nem admin altera status pelo navegador');
+reset role;
+
+\echo '--- preço antigo preservado no pedido'
+select test.ok((select unit_price_cents from public.order_items where order_id = :'order_id2' and product_id = '10000000-0000-0000-0000-000000000001') = 1990, 'pedido guarda o preço da hora da compra');
+
+\echo 'TODOS OS TESTES PASSARAM'
