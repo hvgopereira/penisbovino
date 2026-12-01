@@ -21,6 +21,21 @@ function applyBasicImageProtection() {
 
 applyBasicImageProtection();
 
+// Header gets a solid background once the page scrolls
+function setupHeaderScrollState() {
+  const update = () => {
+    document.body.classList.toggle('is-scrolled', window.scrollY > 24);
+  };
+  update();
+  window.addEventListener('scroll', update, { passive: true });
+}
+
+setupHeaderScrollState();
+
+document.querySelectorAll('[data-year]').forEach((el) => {
+  el.textContent = String(new Date().getFullYear());
+});
+
 function setSidebarOpen(isOpen) {
   if (!sidebar || !menuToggle) {
     return;
@@ -86,14 +101,14 @@ const translations = {
     heroTitle: 'PORTFOLIO',
     heroBenefitsAria: 'Diferenciais',
     heroBenefit1: 'Criação de sprites para todas versões',
-    heroBenefit2: 'Conteúdo pronta entrega',
+    heroBenefit2: 'Conteúdo a pronta entrega',
     heroBenefit3: 'Conteúdo 100% exclusivo',
     heroButton: 'Ver trabalhos',
     heroCourse: 'Curso',
     heroCourseSoon: 'Não disponível no momento',
     carouselTitle: 'Servidores atendidos',
     faqLabel: 'FAQ',
-    faqTitle: 'Perguntas Frequentes',
+    faqTitle: 'Perguntas frequentes',
     faqSubtitle: 'Tudo que você precisa saber sobre nossos produtos.',
     faqQuestion1: 'Como funciona a contratação?',
     faqAnswer1Line1: '<strong>Processo de trabalho e pagamento</strong>',
@@ -189,7 +204,7 @@ const translations = {
     topHome: 'Home',
     topPortfolio: 'Portfolio',
     topContact: 'Contact',
-    heroDescription: 'Professional pixel art artist, specialized with extensive experience in isometric perspective',
+    heroDescription: 'Professional pixel artist working across many styles, with deep experience in isometric art.',
     heroTitle: 'PORTFOLIO',
     heroBenefitsAria: 'Highlights',
     heroBenefit1: 'Sprite creation for all versions',
@@ -198,9 +213,9 @@ const translations = {
     heroButton: 'View work',
     heroCourse: 'Class',
     heroCourseSoon: 'Not available yet',
-    carouselTitle: 'Servers served',
+    carouselTitle: 'Servers I\'ve worked with',
     faqLabel: 'FAQ',
-    faqTitle: 'Frequently Asked Questions',
+    faqTitle: 'Frequently asked questions',
     faqSubtitle: 'Everything you need to know about our products.',
     faqQuestion1: 'How does hiring work?',
     faqAnswer1Line1: '<strong>Work process and payment</strong>',
@@ -219,7 +234,7 @@ const translations = {
     faqQuestion4: 'What is the refund policy?',
     faqAnswer4Line1: 'After the work is completed and files are delivered, refunds are not available. During production, before finalization, adjustments are made at no extra cost. If you are not satisfied before final payment, we keep refining until approval.',
     testimonialsLabel: 'Feedback',
-    testimonialsTitle: 'Testimony',
+    testimonialsTitle: 'Testimonials',
     testimonialsSubtitle: 'A community that trusts our work',
     testimonialsPrevAria: 'View previous feedback',
     testimonialsNextAria: 'View next feedback',
@@ -296,7 +311,7 @@ function setLanguage(lang) {
   document.documentElement.lang = dictionary.htmlLang;
   document.title = dictionary.title;
   if (langFlag) {
-    langFlag.src = lang === 'pt' ? 'images/br.png' : 'images/eua.png';
+    langFlag.src = lang === 'pt' ? 'images/br.webp' : 'images/eua.webp';
     langFlag.alt = lang === 'pt' ? 'Portuguese' : 'English';
   }
   langToggle.setAttribute('aria-label', lang === 'pt' ? 'Mudar para inglês' : 'Switch to Portuguese');
@@ -643,12 +658,11 @@ async function getPlaylistEntriesCached(category) {
 
 function setupScrollReveal() {
   const revealTargets = Array.from(document.querySelectorAll(
-    '.hero-copy, .hero-panel, .carousel-section, .portfolio-panel, .faq-section, .testimonials-section, .contact-section, .site-footer'
+    '.carousel-section, .portfolio-panel, .faq-section, .testimonials-section, .contact-section'
   ));
 
-  revealTargets.forEach((el, index) => {
+  revealTargets.forEach((el) => {
     el.classList.add('reveal-on-scroll');
-    el.style.setProperty('--reveal-delay', `${Math.min(index * 60, 240)}ms`);
   });
 
   const revealObserver = new IntersectionObserver((entries, observer) => {
