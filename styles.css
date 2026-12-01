@@ -1787,6 +1787,312 @@ body.video-expanded-open::before {
   height: 1.3rem;
 }
 
+
+/* ---------- Account (header button + menu) ---------- */
+.account {
+  position: relative;
+}
+
+/* icon button family: same hover as language switch / socials */
+.account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: rgba(13, 19, 34, 0.7);
+  color: #c9d3e3;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.account-btn:hover,
+.account-btn[aria-expanded="true"] {
+  border-color: rgba(76, 194, 255, 0.55);
+  background: var(--panel-2);
+  color: #fff;
+}
+
+.account-btn[data-state="in"] .account-icon {
+  color: var(--sky);
+}
+
+.account-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 60;
+  min-width: 220px;
+  padding: 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: rgba(10, 14, 26, 0.98);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  animation: pop-in 0.2s var(--ease-out);
+}
+
+.account-menu[hidden] {
+  display: none;
+}
+
+.account-email {
+  overflow: hidden;
+  padding: 0.5rem 0.65rem 0.6rem;
+  margin-bottom: 0.3rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.account-menu-item {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: #d4dceb;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  text-align: left;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.account-menu-item:hover {
+  background: var(--panel-2);
+  color: #fff;
+}
+
+/* ---------- Auth dialog ---------- */
+.auth-dialog {
+  width: min(420px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 2rem 1.75rem 1.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(10, 107, 180, 0.22), transparent 70%),
+    linear-gradient(180deg, #121a2e, #0d1322);
+  color: var(--text);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
+}
+
+.auth-dialog[open] {
+  animation: pop-in 0.3s var(--ease-out);
+}
+
+.auth-dialog::backdrop {
+  background: rgba(2, 4, 10, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.auth-close {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--muted);
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.auth-close:hover {
+  border-color: rgba(76, 194, 255, 0.55);
+  background: var(--panel-2);
+  color: #fff;
+}
+
+.auth-title {
+  margin-bottom: 1.25rem;
+  padding-right: 2.5rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 2px 2px 0 rgba(3, 50, 124, 0.6);
+}
+
+.auth-text {
+  margin-bottom: 1rem;
+  color: #b6c2d3;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.auth-text strong {
+  color: #fff;
+  word-break: break-all;
+}
+
+.auth-muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.auth-art {
+  height: 3.25rem;
+  width: auto;
+  margin-bottom: 0.75rem;
+  image-rendering: pixelated;
+}
+
+.auth-dialog form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.auth-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.auth-field > span:first-child {
+  color: #c9d3e3;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.auth-field input {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: rgba(7, 10, 18, 0.7);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 1rem; /* 16px avoids zoom on iOS */
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-field input:hover {
+  border-color: rgba(130, 170, 235, 0.4);
+}
+
+.auth-field input:focus {
+  outline: none;
+  border-color: var(--sky);
+  box-shadow: 0 0 0 3px rgba(76, 194, 255, 0.18);
+}
+
+.auth-password {
+  position: relative;
+  display: block;
+}
+
+.auth-password input {
+  padding-right: 3rem;
+}
+
+.auth-reveal {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  transform: translateY(-50%);
+}
+
+.auth-reveal:hover,
+.auth-reveal[aria-pressed="true"] {
+  color: var(--sky);
+}
+
+.auth-hint {
+  margin-top: -0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.auth-feedback {
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.auth-feedback:empty {
+  display: none;
+}
+
+.auth-feedback[data-kind="error"]   { color: #ff8a8a; }
+.auth-feedback[data-kind="success"] { color: #6fe39a; }
+.auth-feedback[data-kind="info"]    { color: var(--sky); }
+
+.auth-submit {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+form.is-busy .auth-submit {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 1.25rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.auth-links a {
+  color: var(--sky);
+  font-weight: 500;
+}
+
+.auth-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .account-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .account-btn {
+    width: 2.25rem;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
 /* ---------- Motion ---------- */
 :root {
   --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
