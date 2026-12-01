@@ -598,7 +598,7 @@ body.sidebar-open .sidebar-overlay {
 
 .eyebrow {
   align-self: flex-end;
-  margin-top: 0.5rem;
+  margin-top: 0.2rem;
   color: var(--sky);
   font-family: var(--font-display);
   font-size: 0.85rem;
@@ -622,36 +622,30 @@ body.sidebar-open .sidebar-overlay {
 
 .hero-benefits {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: 28rem;
-  margin-top: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: rgba(13, 19, 34, 0.6);
+  gap: 0.5rem;
+  margin-top: 1.2rem;
+  padding: 0.15rem 0 0.15rem 0.9rem;
+  border-left: 2px solid var(--blue);
+  box-shadow: -2px 0 0 0 rgba(76, 194, 255, 0.25); /* hairline glow beside the rule */
 }
 
 .hero-benefit-card {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-  padding: 0.7rem 0.85rem 0.75rem;
-}
-
-.hero-benefit-card + .hero-benefit-card {
-  border-left: 1px solid var(--line);
+  align-items: center;
+  gap: 0.55rem;
 }
 
 .hero-benefit-card p {
-  color: #c9d3e3;
-  font-size: 0.76rem;
+  color: #b6c2d3;
+  font-size: 0.82rem;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .hero-benefit-icon {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
   image-rendering: pixelated;
 }
 
@@ -828,7 +822,7 @@ body.sidebar-open .sidebar-overlay {
   align-items: center;
   gap: 0.6rem;
   flex-shrink: 0;
-  padding: 0.75rem 1.5rem 0.75rem max(var(--gutter), calc((100vw - var(--container)) / 2));
+  padding: 0.75rem 1.25rem 0.75rem clamp(1rem, 2.5vw, 2rem);
   border-right: 1px solid var(--line);
   background: #0a0f1c;
 }
@@ -936,22 +930,18 @@ body.sidebar-open .sidebar-overlay {
   width: fit-content;
   max-width: 100%;
   margin-inline: auto;
-  padding: 0.3rem;
-  border: 8px solid transparent;
-  border-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 12 12%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%2326375a%22 d=%22M2 0h8v1h-8zM1 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM2 11h8v1h-8z%22/%3E%3Cpath fill=%22%2318233c%22 d=%22M2 1h8v1h-8zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1zM2 10h1v1h-1z%22/%3E%3Cpath fill=%22%230f1628%22 d=%22M2 2h8v1h-8zM2 3h8v1h-8zM2 4h8v1h-8zM2 5h8v1h-8zM2 6h8v1h-8zM2 7h8v1h-8zM2 8h8v1h-8zM2 9h8v1h-8z%22/%3E%3Cpath fill=%22%230a0f1d%22 d=%22M10 3h1v1h-1zM10 4h1v1h-1zM10 5h1v1h-1zM10 6h1v1h-1zM10 7h1v1h-1zM10 8h1v1h-1zM10 9h1v1h-1zM3 10h7v1h-7z%22/%3E%3C/svg%3E") 4 fill / 8px / 0 stretch;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
+  border-bottom: 1px solid var(--line);
 }
 
-/* the highlight that slides to the clicked tab (positioned by script.js) */
+/* thin line that slides under the clicked tab (positioned by script.js) */
 .tab-indicator {
   position: absolute;
-  top: 0.3rem;
-  bottom: 0.3rem;
+  bottom: -1px;
   left: 0;
   width: 0;
-  border-radius: var(--r-sm);
-  background: linear-gradient(180deg, var(--blue-hi), var(--blue));
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), 3px 3px 0 var(--blue-deep);
+  height: 2px;
+  background: var(--sky);
+  box-shadow: 0 0 10px rgba(76, 194, 255, 0.55);
   opacity: 0;
   transition: transform 0.45s var(--ease-out), width 0.45s var(--ease-out), opacity 0.2s ease;
   pointer-events: none;
@@ -963,45 +953,50 @@ body.sidebar-open .sidebar-overlay {
 
 .panel-tab {
   position: relative;
-  z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.55rem 1rem 0.55rem 0.75rem;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem 0.8rem;
   border: 0;
-  border-radius: var(--r-sm);
   background: transparent;
-  color: #aab6c8;
+  color: var(--muted);
   font-family: var(--font-body);
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
-  transition: color 0.3s ease, background 0.2s ease;
+  transition: color 0.25s ease;
 }
 
 .panel-tab:hover {
-  color: #fff;
-  background: rgba(76, 194, 255, 0.07);
+  color: #e6edf8;
 }
 
-.panel-tab.active,
-.panel-tab.active:hover {
+.panel-tab.active {
   color: #fff;
-  background: transparent;
-  text-shadow: 1px 1px 0 rgba(3, 30, 70, 0.5);
 }
 
 /* fallback before the script runs */
 .panel-header:not(.has-indicator) .panel-tab.active {
-  background: linear-gradient(180deg, var(--blue-hi), var(--blue));
+  box-shadow: inset 0 -2px 0 var(--sky);
 }
 
 .panel-tab .tab-icon {
-  transition: transform 0.3s var(--ease-out);
+  width: 1.25rem;
+  height: 1.25rem;
+  opacity: 0.55;
+  filter: grayscale(0.6);
+  transition: opacity 0.25s ease, filter 0.25s ease, transform 0.3s var(--ease-out);
+}
+
+.panel-tab:hover .tab-icon {
+  opacity: 0.85;
+  filter: none;
 }
 
 .panel-tab.active .tab-icon {
-  transform: scale(1.12);
+  opacity: 1;
+  filter: none;
+  transform: translateY(-1px) scale(1.08);
 }
 
 .panel-content {
@@ -1854,7 +1849,12 @@ body.video-expanded-open::before {
     flex-wrap: nowrap;
     width: auto;
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
+  }
+
+  .tab-indicator {
+    bottom: 0;
   }
 
   .partners-label {
@@ -1996,12 +1996,8 @@ body.video-expanded-open::before {
     padding: 0.9rem 1.25rem;
   }
 
-  .hero-benefit-card {
-    padding: 0.6rem 0.6rem 0.65rem;
-  }
-
   .hero-benefit-card p {
-    font-size: 0.72rem;
+    font-size: 0.8rem;
   }
 
   /* mascot sits above long titles instead of drifting to the far edge */
