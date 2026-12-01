@@ -129,6 +129,7 @@
     editing = product || null;
     const f = form();
     f.reset();
+    f.dataset.confirmNoFiles = '';
     feedback($('[data-admin-form-status]'), '', '');
     $('[data-admin-view="list"]').hidden = true;
     $('[data-admin-view="editor"]').hidden = false;
@@ -245,9 +246,13 @@
     if (preview === null) {
       return feedback(status, 'error', tr('adminErrVideo', 'Link do YouTube inválido.'));
     }
-    if (f.is_active.checked && editingFiles.length === 0) {
-      return feedback(status, 'error', tr('adminErrNoFiles', 'Envie os arquivos do pack antes de ativá-lo na loja.'));
+    // activating without files is allowed (test packs), but only after a second click
+    if (f.is_active.checked && editingFiles.length === 0 && f.dataset.confirmNoFiles !== '1') {
+      f.dataset.confirmNoFiles = '1';
+      return feedback(status, 'warn', 'Este pack não tem arquivos: quem comprar não terá o que baixar. '
+        + 'Para ativar mesmo assim (por exemplo, um pack de teste), clique em Salvar de novo.');
     }
+    f.dataset.confirmNoFiles = '';
 
     const row = {
       name_pt: f.name_pt.value.trim().slice(0, 120),

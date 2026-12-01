@@ -3924,6 +3924,52 @@ body.shop-mode .pixel-bg {
   color: #fff;
 }
 
+.auth-feedback[data-kind="warn"] {
+  color: var(--gold);
+}
+
+/* arrow beside "Packs à pronta entrega": opens the full shop */
+.section-title-link {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-left: 0.25rem;
+  border: 1px solid rgba(76, 194, 255, 0.45);
+  border-radius: var(--r-md);
+  background: rgba(76, 194, 255, 0.1);
+  color: var(--sky);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease-out);
+}
+
+.section-title-link:hover {
+  border-color: var(--sky);
+  background: rgba(76, 194, 255, 0.2);
+  transform: translateX(3px);
+}
+
+@media (max-width: 520px) {
+  /* mascot on top, title + arrow on one line */
+  #packs-home .section-title-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #packs-home .section-title-art {
+    order: -1;
+    flex-basis: 100%;
+    object-fit: contain;
+  }
+
+  #packs-home .section-title-link {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+}
+
 /* ---------- Motion ---------- */
 :root {
   --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
