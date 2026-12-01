@@ -315,6 +315,7 @@ function setLanguage(lang) {
     langFlag.alt = lang === 'pt' ? 'Portuguese' : 'English';
   }
   langToggle.setAttribute('aria-label', lang === 'pt' ? 'Mudar para inglês' : 'Switch to Portuguese');
+  langToggle.dataset.lang = lang;
 
   i18nElements.forEach(el => {
     const key = el.dataset.i18n;
@@ -462,7 +463,8 @@ function moveTabIndicator(tab, animate = true) {
     tabIndicator.style.transition = 'none';
   }
   tabIndicator.style.width = `${tab.offsetWidth}px`;
-  tabIndicator.style.transform = `translateX(${tab.offsetLeft}px)`;
+  tabIndicator.style.height = `${tab.offsetHeight}px`;
+  tabIndicator.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop}px)`;
   tabBar.classList.add('has-indicator');
   if (!animate) {
     tabIndicator.getBoundingClientRect();
