@@ -2480,7 +2480,7 @@ form.is-busy .auth-submit {
   background: rgba(59, 226, 108, 0.08);
   box-shadow: inset 0 0 0 1px rgba(59, 226, 108, 0.4);
   color: var(--green);
-  cursor: default;
+  cursor: pointer; /* opens My purchases */
 }
 
 .product-cart-btn[data-state="busy"],
@@ -2832,6 +2832,279 @@ form.is-busy .auth-submit {
   25%  { transform: translate(1.5rem, 0); }
   50%  { transform: translate(1.5rem, 1.5rem); }
   75%  { transform: translate(0, 1.5rem); }
+}
+
+
+/* ---------- My purchases (library) ---------- */
+.library-dialog {
+  width: min(720px, calc(100vw - 2rem));
+}
+
+.library-loading {
+  display: grid;
+  place-items: center;
+  padding: 2rem 0;
+}
+
+.library-loading[hidden],
+.library-error[hidden],
+.library-orders[hidden] {
+  display: none;
+}
+
+.library-error {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.library-empty {
+  padding: 1rem 0 1.5rem;
+}
+
+.lib-packs {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lib-packs[hidden] {
+  display: none;
+}
+
+.lib-pack {
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: rgba(7, 10, 18, 0.45);
+  animation: rise-in 0.45s var(--ease-out) calc(var(--n, 0) * 0.06s) backwards;
+}
+
+.lib-pack-head {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+}
+
+.lib-cover {
+  width: 4.5rem;
+  height: 3.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: #0a0f1c;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.lib-name {
+  overflow: hidden;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lib-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.lib-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.lib-download {
+  min-height: 2.4rem;
+  padding: 0.45rem 1rem;
+  font-size: 0.95rem;
+}
+
+.lib-download:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+/* text-link family */
+.lib-toggle {
+  position: relative;
+  padding: 0.3rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--sky);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lib-toggle::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--sky);
+  transform: scaleX(0);
+  transition: transform 0.3s var(--ease-out);
+}
+
+.lib-toggle:hover::after {
+  transform: scaleX(1);
+}
+
+.lib-status {
+  font-size: 0.85rem;
+}
+
+.lib-status:empty {
+  display: none;
+}
+
+.lib-status {
+  margin-top: 0.6rem;
+}
+
+.lib-status[data-kind="error"]   { color: #ff8a8a; }
+.lib-status[data-kind="success"] { color: #6fe39a; }
+.lib-status[data-kind="info"]    { color: var(--sky); }
+
+.lib-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.lib-files[hidden] {
+  display: none;
+}
+
+.lib-file {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: center;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(10, 107, 180, 0.2), transparent 70%),
+    #0a0f1c;
+  color: #c9d3e3;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.lib-file:hover {
+  border-color: rgba(76, 194, 255, 0.55);
+  color: #fff;
+}
+
+.lib-file img {
+  width: 100%;
+  height: 64px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.lib-file-name {
+  overflow: hidden;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.library-subtitle {
+  margin: 1.5rem 0 0.6rem;
+  color: #c9d3e3;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.order-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-main {
+  min-width: 0;
+}
+
+.order-items {
+  overflow: hidden;
+  color: #e6edf8;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.order-date {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.order-side {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.order-total {
+  color: #fff;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-status {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.status-paid     { background: rgba(59, 226, 108, 0.12); color: var(--green); }
+.status-pending  { background: rgba(240, 195, 90, 0.12); color: #f0c35a; }
+.status-refunded { background: rgba(255, 138, 138, 0.12); color: #ff8a8a; }
+
+@media (max-width: 600px) {
+  .lib-pack-head {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+
+  .lib-cover {
+    width: 3.5rem;
+    height: 2.7rem;
+  }
+
+  .lib-actions {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .lib-download {
+    flex: 1;
+  }
 }
 
 /* ---------- Motion ---------- */

@@ -138,10 +138,12 @@
     };
     const full = btn.classList.contains('product-add');
     btn.dataset.state = state;
-    btn.disabled = state === 'owned' || state === 'busy';
+    btn.disabled = state === 'busy';
     btn.innerHTML = state === 'in-cart' || state === 'owned' ? CHECK_ICON : CART_ICON;
     const label = document.createElement('span');
-    label.textContent = full && state === 'add' ? tr('storeAddToCart', 'Adicionar ao carrinho') : labels[state];
+    label.textContent = full && state === 'add'
+      ? tr('storeAddToCart', 'Adicionar ao carrinho')
+      : full && state === 'owned' ? tr('storeOwnedOpen', 'Comprado: ver em Minhas compras') : labels[state];
     btn.append(label);
     btn.setAttribute('aria-label', `${label.textContent}`);
   }
@@ -149,6 +151,13 @@
   function handleCartClick(productId) {
     const cart = window.hugvoStore.cart;
     if (!cart) {
+      return;
+    }
+    if (cart.isOwned(productId)) {
+      if (dialog.open) {
+        dialog.close();
+      }
+      window.dispatchEvent(new CustomEvent('library:open'));
       return;
     }
     if (cart.has(productId)) {
@@ -224,6 +233,7 @@
     const { data, error } = await client
       .from('products')
       .select('id, slug, name_pt, name_en, description_pt, description_en, price_brl_cents, price_usd_cents, cover_path, preview_video_id')
+      .eq('is_active', true) // buyers/admin can read inactive packs (library); the shop shows only active ones
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false });
 

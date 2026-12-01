@@ -128,6 +128,25 @@ const i18nElements = document.querySelectorAll('[data-i18n]');
 const translations = {
   pt: {
     htmlLang: 'pt-BR',
+    libraryTitle: "Minhas compras",
+    libraryError: "Não foi possível carregar suas compras.",
+    libraryEmptyTitle: "Você ainda não tem packs",
+    libraryEmptyText: "Depois da compra, seus packs aparecem aqui para baixar quando quiser.",
+    libraryOrders: "Pedidos",
+    libraryBoughtOn: "Comprado em",
+    libraryDownloadAll: "Baixar tudo",
+    libraryShowFiles: "Ver arquivos",
+    libraryHideFiles: "Ocultar arquivos",
+    libraryDownload: "Baixar",
+    libraryNoFiles: "Os arquivos deste pack estão sendo preparados. Fale comigo no Discord se precisar.",
+    libraryFilesError: "Não foi possível carregar os arquivos. Tente de novo.",
+    libraryPreparing: "Preparando",
+    libraryZipDone: "Download iniciado.",
+    libraryLoginFirst: "Entre na sua conta para ver suas compras.",
+    libraryStatusPaid: "Pago",
+    libraryStatusPending: "Aguardando pagamento",
+    libraryStatusRefunded: "Reembolsado",
+    storeOwnedOpen: "Comprado: ver em Minhas compras",
     checkoutRedirecting: "Abrindo pagamento…",
     checkoutErrEmpty: "Seu carrinho está vazio ou os packs não estão mais disponíveis.",
     checkoutErrSession: "Sua sessão expirou. Entre novamente.",
@@ -328,6 +347,25 @@ const translations = {
   },
   en: {
     htmlLang: 'en',
+    libraryTitle: "My purchases",
+    libraryError: "Could not load your purchases.",
+    libraryEmptyTitle: "You don't have any packs yet",
+    libraryEmptyText: "After you buy, your packs show up here to download anytime.",
+    libraryOrders: "Orders",
+    libraryBoughtOn: "Bought on",
+    libraryDownloadAll: "Download all",
+    libraryShowFiles: "Show files",
+    libraryHideFiles: "Hide files",
+    libraryDownload: "Download",
+    libraryNoFiles: "The files for this pack are being prepared. Reach me on Discord if you need them.",
+    libraryFilesError: "Could not load the files. Please try again.",
+    libraryPreparing: "Preparing",
+    libraryZipDone: "Download started.",
+    libraryLoginFirst: "Sign in to see your purchases.",
+    libraryStatusPaid: "Paid",
+    libraryStatusPending: "Awaiting payment",
+    libraryStatusRefunded: "Refunded",
+    storeOwnedOpen: "Owned: view in My purchases",
     checkoutRedirecting: "Opening payment…",
     checkoutErrEmpty: "Your cart is empty or the packs are no longer available.",
     checkoutErrSession: "Your session expired. Please sign in again.",
@@ -570,6 +608,10 @@ function setLanguage(lang) {
 
   if (appIsReady && typeof window.refreshTestimonialsI18n === 'function') {
     window.refreshTestimonialsI18n();
+  }
+
+  if (typeof window.refreshLibraryI18n === 'function') {
+    window.refreshLibraryI18n();
   }
 
   if (typeof window.refreshCartI18n === 'function') {

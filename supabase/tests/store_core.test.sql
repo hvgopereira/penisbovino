@@ -130,6 +130,22 @@ select public.attach_order_preference(:'order_id3', 'pref-123');
 select test.ok((select provider_preference_id from public.orders where id = :'order_id3') = 'pref-123', 'servidor grava preferência no pedido pendente');
 reset role;
 
+\echo '--- biblioteca: pack desativado continua visível para quem comprou'
+-- B compra o pack 'secret' (inativo) por um pedido pago criado pelo servidor
+insert into public.orders (id, user_id, status, currency, total_cents, paid_at, provider_payment_id)
+  values ('20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', 'paid', 'BRL', 9990, now(), 'mp-lib');
+insert into public.order_items (order_id, product_id, product_name, unit_price_cents)
+  values ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'Rascunho', 9990);
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000b');
+select test.ok(exists (select 1 from public.products where slug = 'secret'), 'comprador vê o pack inativo que comprou');
+reset role;
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000a');
+select test.ok(not exists (select 1 from public.products where slug = 'secret'), 'quem não comprou não vê o pack inativo');
+reset role;
+set role anon; select test.as_user(null);
+select test.ok(not exists (select 1 from public.products where slug = 'secret'), 'visitante não vê o pack inativo');
+reset role;
+
 \echo '--- servidor (Edge Functions) lê pedidos'
 set role service_role;
 select test.ok((select count(*) from public.orders) >= 1, 'service_role lê pedidos');

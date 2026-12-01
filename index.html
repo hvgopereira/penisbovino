@@ -22,7 +22,7 @@
   <link rel="dns-prefetch" href="https://api.allorigins.win" />
 
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=20261201-pay" />
+  <link rel="stylesheet" href="styles.css?v=20261201-lib" />
   <link rel="preload" as="image" href="images/home-sec-img.gif" fetchpriority="high" />
 </head>
 <body>
@@ -141,6 +141,7 @@
             </button>
             <div class="account-menu" id="accountMenu" role="menu" hidden>
               <p class="account-email" id="accountEmail"></p>
+              <button type="button" class="account-menu-item" id="libraryBtn" role="menuitem" data-i18n="libraryTitle">Minhas compras</button>
               <button type="button" class="account-menu-item" id="logoutBtn" role="menuitem" data-i18n="accountLogout">Sair</button>
             </div>
           </div>
@@ -796,13 +797,42 @@
     </section>
   </dialog>
 
+  <dialog class="auth-dialog library-dialog" id="libraryDialog" aria-labelledby="libraryTitle">
+    <button type="button" class="auth-close" data-library-close aria-label="Fechar" data-i18n-aria-label="authClose">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+    </button>
+    <h2 class="auth-title" id="libraryTitle" data-i18n="libraryTitle">Minhas compras</h2>
+
+    <div class="library-loading" data-library-loading><div class="order-spinner" aria-hidden="true"></div></div>
+
+    <div class="library-error" data-library-error hidden>
+      <p data-i18n="libraryError">Não foi possível carregar suas compras.</p>
+      <button type="button" class="store-retry" data-library-retry data-i18n="storeRetry">Tentar de novo</button>
+    </div>
+
+    <ul class="lib-packs" data-library-packs hidden></ul>
+
+    <div class="cart-empty library-empty" data-library-empty hidden>
+      <img src="images/packs-img.gif" alt="" aria-hidden="true" width="32" height="32" />
+      <p class="cart-empty-title" data-i18n="libraryEmptyTitle">Você ainda não tem packs</p>
+      <p class="cart-empty-text" data-i18n="libraryEmptyText">Depois da compra, seus packs aparecem aqui para baixar quando quiser.</p>
+      <button type="button" class="btn2" data-library-browse data-i18n="cartBrowse">Ver packs</button>
+    </div>
+
+    <section class="library-orders" data-library-orders-block hidden>
+      <h3 class="library-subtitle" data-i18n="libraryOrders">Pedidos</h3>
+      <ul class="order-list" data-library-orders></ul>
+    </section>
+  </dialog>
+
   <script src="vendor/supabase-js-2.119.0.min.js" defer></script>
-  <script src="store-config.js?v=20261201-pay" defer></script>
-  <script src="script.js?v=20261201-pay" defer></script>
-  <script src="auth.js?v=20261201-pay" defer></script>
-  <script src="store.js?v=20261201-pay" defer></script>
-  <script src="cart.js?v=20261201-pay" defer></script>
-  <script src="checkout.js?v=20261201-pay" defer></script>
+  <script src="store-config.js?v=20261201-lib" defer></script>
+  <script src="script.js?v=20261201-lib" defer></script>
+  <script src="auth.js?v=20261201-lib" defer></script>
+  <script src="store.js?v=20261201-lib" defer></script>
+  <script src="cart.js?v=20261201-lib" defer></script>
+  <script src="checkout.js?v=20261201-lib" defer></script>
+  <script src="library.js?v=20261201-lib" defer></script>
 </body>
 </html>
 
