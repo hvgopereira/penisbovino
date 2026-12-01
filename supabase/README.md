@@ -13,3 +13,7 @@ PGHOST=... PGPORT=... PGUSER=postgres supabase/tests/run-local-tests.sh
 - Pago: só via `mark_order_paid()`, executável apenas pelo `service_role` (webhook do Mercado Pago), conferindo valor e moeda.
 - Arquivos dos packs (`product_files`) não são visíveis a clientes; a entrega será por link temporário.
 - Admins: tabela `admins`, editável só pelo painel do Supabase.
+
+## Alertas esperados do Security Advisor
+- `rls_enabled_no_policy` em `admins`: proposital (nenhum acesso pela API).
+- `authenticated_security_definer_function_executable` em `create_order_from_cart`: é a porta de entrada dos pedidos; valida login, email confirmado e calcula o total no banco.

@@ -38,7 +38,7 @@ select test.ok((select count(*) from public.product_files) = 0, 'cliente não v�
 update public.products set price_brl_cents = 100;
 select test.ok((select price_brl_cents from public.products where slug = 'pack-auras') = 1990, 'cliente não consegue alterar preço');
 select test.throws($$insert into public.admins values ('00000000-0000-0000-0000-00000000000a')$$, 'cliente se torna admin');
-select test.ok(not public.is_admin(), 'cliente não é admin');
+select test.ok(not private.is_admin(), 'cliente não é admin');
 select test.ok((select count(*) from public.profiles) = 1, 'cliente vê só o próprio perfil');
 update public.profiles set display_name = 'Ana B.';
 select test.ok((select display_name from public.profiles) = 'Ana B.', 'cliente edita o próprio nome');
@@ -58,7 +58,7 @@ select test.ok((select total_cents from public.orders where id = :'order_id') = 
 select test.ok((select count(*) from public.order_items where order_id = :'order_id') = 2, 'itens copiados para o pedido');
 select test.throws($$update public.orders set status = 'paid'$$, 'cliente marca o próprio pedido como pago');
 select test.throws(format($$select public.mark_order_paid(%L, 'fake', 4980, 'BRL')$$, :'order_id'), 'cliente chama mark_order_paid');
-select test.ok(not public.owns_product('10000000-0000-0000-0000-000000000001'), 'pedido pendente não dá posse');
+select test.ok(not private.owns_product('10000000-0000-0000-0000-000000000001'), 'pedido pendente não dá posse');
 
 select public.create_order_from_cart('BRL') as order_id2 \gset
 select test.ok((select status from public.orders where id = :'order_id') = 'cancelled', 'novo pedido cancela o pendente anterior');
@@ -90,7 +90,7 @@ reset role;
 
 \echo '--- depois do pagamento'
 set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000a');
-select test.ok(public.owns_product('10000000-0000-0000-0000-000000000001'), 'A possui o pack pago');
+select test.ok(private.owns_product('10000000-0000-0000-0000-000000000001'), 'A possui o pack pago');
 select test.ok((select count(*) from public.cart_items) = 0, 'itens pagos saíram do carrinho');
 select test.throws($$insert into public.cart_items (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000001')$$, 'recomprar pack já comprado');
 select test.ok((select count(*) from public.product_files) = 0, 'comprar não libera a tabela de arquivos (entrega será por link temporário)');
@@ -98,7 +98,7 @@ reset role;
 
 \echo '--- admin'
 set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000d');
-select test.ok(public.is_admin(), 'admin reconhecido');
+select test.ok(private.is_admin(), 'admin reconhecido');
 select test.ok((select count(*) from public.products) = 3, 'admin vê packs inativos');
 update public.products set price_brl_cents = 2490 where slug = 'pack-auras';
 select test.ok((select price_brl_cents from public.products where slug = 'pack-auras') = 2490, 'admin altera preço');
