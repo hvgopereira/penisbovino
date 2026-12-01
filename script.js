@@ -1557,6 +1557,30 @@ function bindNativeVideoCardExpand() {
   });
 }
 
+const thumbnailObserver = 'IntersectionObserver' in window
+  ? new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) {
+        return;
+      }
+      const wrap = entry.target;
+      if (wrap.dataset.bg && !wrap.dataset.bgLoaded) {
+        wrap.style.backgroundImage = `url(${wrap.dataset.bg})`;
+        wrap.dataset.bgLoaded = '1';
+      }
+      observer.unobserve(wrap);
+    });
+  }, { rootMargin: '300px 0px' })
+  : null;
+
+function observeThumbnail(wrap) {
+  if (thumbnailObserver) {
+    thumbnailObserver.observe(wrap);
+  } else {
+    wrap.style.backgroundImage = `url(${wrap.dataset.bg})`;
+  }
+}
+
 function createEmbedCard(videoId, title, category, index) {
   const card = document.createElement('article');
   card.className = 'video-card video-card-youtube';
@@ -1566,10 +1590,11 @@ function createEmbedCard(videoId, title, category, index) {
 
   const frameWrap = document.createElement('div');
   frameWrap.className = 'video-frame-wrap';
-  // Show YouTube thumbnail immediately while player loads
-  frameWrap.style.backgroundImage = `url(https://i.ytimg.com/vi/${videoId}/hqdefault.jpg)`;
+  // YouTube thumbnail while the player loads, fetched only when the card nears the screen
+  frameWrap.dataset.bg = `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`;
   frameWrap.style.backgroundSize = 'cover';
   frameWrap.style.backgroundPosition = 'center';
+  observeThumbnail(frameWrap);
 
   const frame = document.createElement('div');
   frame.className = 'video-frame';
@@ -1793,7 +1818,10 @@ async function mountYouTubePlayers(panel, category) {
           event.target.setPlaybackQualityRange?.('hd720');
           // Remove thumbnail once player is ready
           const wrap = card.querySelector('.video-frame-wrap');
-          if (wrap) wrap.style.backgroundImage = 'none';
+          if (wrap) {
+            wrap.style.backgroundImage = 'none';
+            wrap.dataset.bgLoaded = '1'; // player is up: the thumbnail is no longer needed
+          }
           const cardGrid = card.closest('.panel-grid');
           if (cardGrid) {
             applyPanelGridRowClamp(cardGrid, 3);
