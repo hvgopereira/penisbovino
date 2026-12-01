@@ -619,7 +619,8 @@ const playlistEntriesCache = new Map();
 const playlistEntriesPromiseCache = new Map();
 const PLAYLIST_VERSION_URL = 'playlist-version.json';
 const PLAYLIST_VERSION_STORAGE_KEY = 'yt-playlist-version';
-const PLAYLIST_FALLBACK_URL = 'playlist-fallback.json';
+// playlists.json is refreshed every 6h by .github/workflows/update-playlists.yml
+const PLAYLIST_FALLBACK_URL = 'playlists.json';
 let playlistFallbackPromise;
 
 function normalizeEntryList(entries) {
@@ -644,7 +645,8 @@ async function loadPlaylistFallbackData() {
     return playlistFallbackPromise;
   }
 
-  playlistFallbackPromise = fetch(PLAYLIST_FALLBACK_URL, { cache: 'no-store' })
+  // 'no-cache' revalidates with the server: a tiny 304 when nothing changed
+  playlistFallbackPromise = fetch(PLAYLIST_FALLBACK_URL, { cache: 'no-cache' })
     .then((response) => {
       if (!response.ok) {
         throw new Error('Fallback local indisponivel');
@@ -658,6 +660,14 @@ async function loadPlaylistFallbackData() {
 }
 
 async function getPlaylistEntries(category, feedUrl) {
+  // 1) Local list kept up to date by the GitHub Action: one small same-origin file
+  const localData = await loadPlaylistFallbackData();
+  const localEntries = normalizeEntryList(localData?.[category]);
+  if (localEntries.length) {
+    return localEntries;
+  }
+
+  // 2) Fallback: read the YouTube feed through public proxies (slower)
   try {
     const xmlText = await fetchPlaylistFeed(feedUrl, category);
     const xml = new DOMParser().parseFromString(xmlText, 'application/xml');

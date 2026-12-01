@@ -1,0 +1,40 @@
+name: Atualizar playlists do portfólio
+
+# Every 6 hours, and on demand (Actions tab > this workflow > "Run workflow").
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-playlists
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Read playlists from YouTube
+        run: node scripts/update-playlists.mjs
+
+      - name: Commit if something changed
+        run: |
+          if git diff --quiet -- playlists.json; then
+            echo "Nothing new."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add playlists.json
+          git commit -m "Atualiza playlists do portfólio"
+          git push
