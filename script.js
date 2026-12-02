@@ -285,7 +285,7 @@ const translations = {
     zoomImage: "Ampliar imagem",
     zoomedImage: "Imagem ampliada",
     lightboxHint: "Clique na imagem para aproximar. Esc para fechar.",
-    legalUpdated: "Última atualização: 1 de dezembro de 2026 (versão 2026-12-01)",
+    legalUpdated: "Última atualização: 2 de dezembro de 2026 (versão 2026-12-02)",
     legalToc: "Nesta página",
     legalTocTerms: "Termos de Uso",
     legalTocPrivacy: "Política de Privacidade",
@@ -294,7 +294,7 @@ const translations = {
     legalContactText: "Fale comigo por qualquer um destes canais:",
     footerLegal: "Termos de Uso e Privacidade",
     termsAgreeSignup: 'Li e aceito os <a href="#termos" target="_blank" rel="noopener">Termos de Uso e a Política de Privacidade</a>.',
-    termsAgreeCheckout: 'Concordo com os <a href="#termos" target="_blank" rel="noopener">Termos de Uso</a>: licença pessoal, sem revenda ou divulgação dos arquivos e <strong>sem reembolso</strong> após a liberação do download.',
+    termsAgreeCheckout: 'Concordo com os <a href="#termos" target="_blank" rel="noopener">Termos de Uso</a>: licença pessoal, sem revenda ou divulgação. Se eu desistir da compra (até 7 dias), a licença é cancelada e devo apagar os arquivos.',
     termsRequired: "Marque a caixa acima para continuar.",
     termsRequiredSignup: "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.",
     checkoutErrTerms: "Os termos foram atualizados. Recarregue a página e aceite novamente.",
@@ -552,7 +552,7 @@ const translations = {
     zoomImage: "Enlarge image",
     zoomedImage: "Enlarged image",
     lightboxHint: "Click the image to zoom in. Esc to close.",
-    legalUpdated: "Last updated: December 1, 2026 (version 2026-12-01)",
+    legalUpdated: "Last updated: December 2, 2026 (version 2026-12-02)",
     legalToc: "On this page",
     legalTocTerms: "Terms of Use",
     legalTocPrivacy: "Privacy Policy",
@@ -561,7 +561,7 @@ const translations = {
     legalContactText: "Reach me through any of these channels:",
     footerLegal: "Terms of Use & Privacy",
     termsAgreeSignup: 'I have read and accept the <a href="#termos" target="_blank" rel="noopener">Terms of Use and Privacy Policy</a>.',
-    termsAgreeCheckout: 'I agree to the <a href="#termos" target="_blank" rel="noopener">Terms of Use</a>: personal license, no reselling or sharing of the files and <strong>no refunds</strong> once the download is unlocked.',
+    termsAgreeCheckout: 'I agree to the <a href="#termos" target="_blank" rel="noopener">Terms of Use</a>: personal license, no reselling or sharing. If I cancel the purchase (within 7 days), the license ends and I must delete the files.',
     termsRequired: "Tick the box above to continue.",
     termsRequiredSignup: "To create your account, accept the Terms of Use and Privacy Policy.",
     checkoutErrTerms: "The terms were updated. Reload the page and accept them again.",
@@ -1669,8 +1669,8 @@ function createEmbedCard(videoId, title, category, index) {
   const playBtn = document.createElement('button');
   playBtn.type = 'button';
   playBtn.className = 'video-control-btn play-toggle';
-  playBtn.setAttribute('aria-label', t('videoPauseAria', 'Pausar video'));
-  playBtn.innerHTML = SVG_PAUSE;
+  playBtn.setAttribute('aria-label', t('videoPlayAria', 'Reproduzir video'));
+  playBtn.innerHTML = SVG_PLAY;
 
   const muteBtn = document.createElement('button');
   muteBtn.type = 'button';
@@ -1760,34 +1760,82 @@ function refreshVideoI18n() {
 
 window.refreshVideoI18n = refreshVideoI18n;
 
+// ---------- Portfolio videos: play only on hover (or tap) ----------
+// Nothing from YouTube loads until the visitor points at (or taps) a video.
+// Each video gets its own player the first time; leaving the card pauses it.
+const HOVER_DELAY_MS = 180;
+const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+function startCard(card) {
+  card.dataset.wantPlay = '1';
+  const entry = playerRegistry.get(card.dataset.playerKey);
+  if (entry) {
+    callPlayer(entry.player, 'playVideo');
+    return;
+  }
+  card.classList.add('video-card-loading');
+  createPlayerForCard(card);
+}
+
+function stopCard(card) {
+  card.dataset.wantPlay = '';
+  card.classList.remove('video-card-loading');
+  const entry = playerRegistry.get(card.dataset.playerKey);
+  if (entry) {
+    callPlayer(entry.player, 'pauseVideo');
+  }
+}
+
+function toggleCard(card) {
+  const entry = playerRegistry.get(card.dataset.playerKey);
+  const state = entry ? callPlayer(entry.player, 'getPlayerState') : undefined;
+  if (card.dataset.wantPlay === '1' && (!entry || state === window.YT?.PlayerState?.PLAYING)) {
+    stopCard(card);
+  } else {
+    // only one video plays at a time on touch screens
+    if (!canHover) {
+      playerRegistry.forEach(({ card: other }) => other !== card && stopCard(other));
+    }
+    startCard(card);
+  }
+}
+
 function bindCardControls(card, key) {
   const playBtn = card.querySelector('.play-toggle');
   const muteBtn = card.querySelector('.mute-toggle');
   const fsBtn = card.querySelector('.fullscreen-toggle');
-  if (!playBtn || !muteBtn) {
+  const shield = card.querySelector('.video-click-shield');
+  if (!playBtn || !muteBtn || card.dataset.controlsBound === '1') {
     return;
   }
+  card.dataset.controlsBound = '1';
 
-  playBtn.addEventListener('click', () => {
-    const entry = playerRegistry.get(key);
-    if (!entry) {
-      return;
-    }
+  if (canHover) {
+    let hoverTimer = null;
+    card.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => startCard(card), HOVER_DELAY_MS);
+    });
+    card.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      clearTimeout(hoverTimer);
+      if (expandedCard !== card) {
+        stopCard(card);
+      }
+    });
+  }
 
-    const state = callPlayer(entry.player, 'getPlayerState');
-    if (state === window.YT.PlayerState.PLAYING) {
-      callPlayer(entry.player, 'pauseVideo');
-    } else {
-      callPlayer(entry.player, 'playVideo');
-    }
-  });
+  shield?.addEventListener('click', () => toggleCard(card));
+  playBtn.addEventListener('click', () => toggleCard(card));
 
   muteBtn.addEventListener('click', () => {
     const entry = playerRegistry.get(key);
     if (!entry) {
+      card.dataset.wantSound = '1';
+      startCard(card);
       return;
     }
-
     if (callPlayer(entry.player, 'isMuted')) {
       callPlayer(entry.player, 'unMute');
       callPlayer(entry.player, 'setVolume', 100);
@@ -1801,123 +1849,115 @@ function bindCardControls(card, key) {
     updateExpandButton(card, false);
     fsBtn.addEventListener('click', () => {
       toggleExpandedCard(card, key);
+      if (expandedCard === card) {
+        startCard(card);
+      }
     });
   }
 }
 
-async function mountYouTubePlayers(panel, category) {
+async function createPlayerForCard(card) {
+  const frame = card.querySelector('.video-frame');
+  const key = card.dataset.playerKey;
+  if (!frame || !key || playerRegistry.has(key) || card.dataset.creating === '1') return;
+  card.dataset.creating = '1';
+  await loadYouTubeIframeApi();
+  card.dataset.creating = '';
+  if (playerRegistry.has(key) || !document.getElementById(key)) return;
+  const panel = card.closest('.panel-grid');
+  const category = panel?.id.replace(/-panel$/, '') || '';
+
+  const playerVars = {
+    autoplay: 0,
+    controls: 0,
+    disablekb: 1,
+    fs: 0,
+    iv_load_policy: 3,
+    modestbranding: 1,
+    rel: 0,
+    playsinline: 1,
+    loop: 1,
+    playlist: card.dataset.videoId,
+    enablejsapi: 1
+  };
+  if (safeEmbedOrigin) {
+    playerVars.origin = safeEmbedOrigin;
+    playerVars.widget_referrer = safeEmbedOrigin;
+  }
+
+  const player = new window.YT.Player(key, {
+    host: 'https://www.youtube.com',
+    videoId: card.dataset.videoId,
+    playerVars,
+    events: {
+      onReady: (event) => {
+        if (card.dataset.wantSound === '1') {
+          event.target.unMute();
+          event.target.setVolume(100);
+        } else {
+          event.target.mute();
+        }
+        syncPlayerSize(card, key);
+        if (card.dataset.wantPlay === '1') {
+          event.target.playVideo();
+        } else {
+          card.classList.remove('video-card-loading');
+        }
+        updateCardState(card, event.target.getPlayerState());
+      },
+      onStateChange: (event) => {
+        if (event.data === window.YT.PlayerState.PLAYING) {
+          card.classList.remove('video-card-loading');
+          card.classList.add('video-card-started');
+          // the thumbnail stays underneath until the video really plays
+          const wrap = card.querySelector('.video-frame-wrap');
+          if (wrap) {
+            wrap.style.backgroundImage = 'none';
+            wrap.dataset.bgLoaded = '1';
+          }
+          if (card.dataset.wantPlay !== '1') {
+            event.target.pauseVideo();
+          }
+        }
+        if (event.data === window.YT.PlayerState.ENDED) {
+          event.target.playVideo();
+        }
+        updateCardState(card, event.data);
+      },
+      onError: (event) => {
+        // Common causes: embedding disabled (150/101), invalid ID (2), or origin/referrer/privacy blocks.
+        console.error(`Erro YouTube no card ${card.dataset.videoId} (code ${event.data}).`);
+        card.classList.remove('video-card-loading');
+        const reasonByCode = {
+          2: t('videoInvalidEmbed', 'Video invalido para embed.'),
+          5: t('videoHtml5Fail', 'Falha no player HTML5 neste navegador.'),
+          100: t('videoRemovedPrivate', 'Video removido ou privado.'),
+          101: t('videoEmbedBlocked', 'Este video nao permite incorporacao.'),
+          150: t('videoEmbedBlocked', 'Este video nao permite incorporacao.'),
+          153: t('videoPrivacyBlocked', 'Configuracao de privacidade/referer bloqueou o player.')
+        };
+        showCardFallback(card, reasonByCode[event.data] || t('videoEmbedFail', 'Nao foi possivel reproduzir embutido.'));
+      }
+    }
+  });
+
+  playerRegistry.set(key, { player, category, panel, card });
+}
+
+function mountYouTubePlayers(panel) {
+  const cards = panel.querySelectorAll('.video-card-youtube');
   if (!shouldUseIframeEmbed) {
-    panel.querySelectorAll('.video-card-youtube').forEach((card) => {
+    cards.forEach((card) => {
       showCardFallback(card, t('videoOpenViaHttp', 'Abra via localhost/http para reproduzir embutido.'));
     });
     return;
   }
-
-  await loadYouTubeIframeApi();
-
-  const cards = panel.querySelectorAll('.video-card-youtube');
-
-  const createPlayerForCard = (card) => {
+  cards.forEach((card) => {
     const frame = card.querySelector('.video-frame');
-    if (!frame || playerRegistry.has(frame.id)) return;
-
-    const key = frame.id;
-    card.dataset.playerKey = key;
-
-    const playerVars = {
-      autoplay: 0,
-      controls: 0,
-      disablekb: 1,
-      fs: 0,
-      iv_load_policy: 3,
-      modestbranding: 1,
-      rel: 0,
-      playsinline: 1,
-      loop: 1,
-      playlist: card.dataset.videoId,
-      vq: 'hd720',
-      enablejsapi: 1
-    };
-    if (safeEmbedOrigin) {
-      playerVars.origin = safeEmbedOrigin;
-      playerVars.widget_referrer = safeEmbedOrigin;
-    }
-
-    const player = new window.YT.Player(frame.id, {
-      host: 'https://www.youtube.com',
-      videoId: card.dataset.videoId,
-      playerVars,
-      events: {
-        onReady: (event) => {
-          event.target.mute();
-          event.target.setPlaybackQuality('hd720');
-          event.target.setPlaybackQualityRange?.('hd720');
-          // Remove thumbnail once player is ready
-          const wrap = card.querySelector('.video-frame-wrap');
-          if (wrap) {
-            wrap.style.backgroundImage = 'none';
-            wrap.dataset.bgLoaded = '1'; // player is up: the thumbnail is no longer needed
-          }
-          const cardGrid = card.closest('.panel-grid');
-          if (cardGrid) {
-            applyPanelGridRowClamp(cardGrid, 3);
-          }
-          syncPlayerSize(card, key);
-          updateCardState(card, event.target.getPlayerState());
-          if (hasEnteredPortfolio && !panel.classList.contains('hidden')) {
-            event.target.playVideo();
-          }
-        },
-        onStateChange: (event) => {
-          if (event.data === window.YT.PlayerState.ENDED) {
-            event.target.playVideo();
-          }
-          updateCardState(card, event.data);
-        },
-        onError: (event) => {
-          // Common causes: embedding disabled (150/101), invalid ID (2), or origin/referrer/privacy blocks.
-          console.error(`Erro YouTube no card ${card.dataset.videoId} (code ${event.data}).`);
-          const reasonByCode = {
-            2: t('videoInvalidEmbed', 'Video invalido para embed.'),
-            5: t('videoHtml5Fail', 'Falha no player HTML5 neste navegador.'),
-            100: t('videoRemovedPrivate', 'Video removido ou privado.'),
-            101: t('videoEmbedBlocked', 'Este video nao permite incorporacao.'),
-            150: t('videoEmbedBlocked', 'Este video nao permite incorporacao.'),
-            153: t('videoPrivacyBlocked', 'Configuracao de privacidade/referer bloqueou o player.')
-          };
-          showCardFallback(card, reasonByCode[event.data] || t('videoEmbedFail', 'Nao foi possivel reproduzir embutido.'));
-        }
-      }
-    });
-
-    playerRegistry.set(key, { player, category, panel, card });
-    bindCardControls(card, key);
-
-    const shield = card.querySelector('.video-click-shield');
-    if (shield) {
-      shield.addEventListener('click', () => {
-        const entry = playerRegistry.get(key);
-        if (!entry) return;
-        const state = callPlayer(entry.player, 'getPlayerState');
-        if (state === window.YT.PlayerState.PLAYING) {
-          callPlayer(entry.player, 'pauseVideo');
-        } else {
-          callPlayer(entry.player, 'playVideo');
-        }
-      });
-    }
-  };
-
-  // Lazy: mount player only when each card is about to enter viewport
-  const cardObserver = new IntersectionObserver((entries, obs) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      obs.unobserve(entry.target);
-      createPlayerForCard(entry.target);
-    });
-  }, { rootMargin: '250px 0px' });
-
-  cards.forEach((card) => cardObserver.observe(card));
+    if (!frame) return;
+    card.dataset.playerKey = frame.id;
+    bindCardControls(card, frame.id);
+  });
 }
 
 // YouTube registers players before they are ready; their methods appear later.
@@ -1928,26 +1968,21 @@ function callPlayer(player, method, ...args) {
   return undefined;
 }
 
+// Switching tabs: whatever was playing in the other tab stops.
 function playVisiblePanelMuted() {
   const visiblePanel = document.querySelector('.panel-grid:not(.hidden)');
-  if (!visiblePanel) {
-    return;
-  }
-
-  playerRegistry.forEach(({ player, panel, card }) => {
-    if (panel === visiblePanel) {
-      callPlayer(player, 'mute');
-      callPlayer(player, 'playVideo');
-      updateCardState(card, callPlayer(player, 'getPlayerState'));
-    } else {
-      callPlayer(player, 'pauseVideo');
+  playerRegistry.forEach(({ panel, card }) => {
+    if (panel !== visiblePanel) {
+      stopCard(card);
     }
   });
 }
 
 function pauseAllPlayers() {
-  playerRegistry.forEach(({ player }) => {
-    callPlayer(player, 'pauseVideo');
+  playerRegistry.forEach(({ card }) => {
+    if (expandedCard !== card) {
+      stopCard(card);
+    }
   });
 }
 
@@ -1960,7 +1995,8 @@ function setupPortfolioAutoplay() {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
         hasEnteredPortfolio = true;
-        playVisiblePanelMuted();
+        // tiny script (~1 KB); makes the first hover start faster
+        if (shouldUseIframeEmbed) loadYouTubeIframeApi();
       } else {
         pauseAllPlayers();
       }

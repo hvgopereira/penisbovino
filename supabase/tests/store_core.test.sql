@@ -193,4 +193,31 @@ reset role;
 select test.throws($$update public.products set cover_zoom = 5 where slug = 'wings'$$, 'zoom fora do limite');
 select test.throws($$update public.products set cover_fit = 'stretch' where slug = 'wings'$$, 'modo de capa inválido');
 
+\echo '--- registro de acesso aos arquivos'
+set role authenticated; select test.as_user('00000000-0000-0000-0000-00000000000b');
+select test.throws($$select * from public.download_log$$, 'cliente lê o registro de downloads');
+select test.throws($$insert into public.download_log (product_id, purpose, files) values ('10000000-0000-0000-0000-000000000003', 'download', '{a}')$$, 'cliente grava no registro');
+select test.throws($$select public.paid_order_for_product('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000003')$$, 'cliente chama a checagem de compra do servidor');
+select test.throws($$select public.record_download(null, null, '10000000-0000-0000-0000-000000000003', 'download', '{a}', null, null)$$, 'cliente registra download falso');
+select test.throws($$select * from public.admin_order_access('20000000-0000-0000-0000-000000000001')$$, 'cliente vê histórico de acesso');
+reset role;
+set role service_role;
+select test.ok(public.paid_order_for_product('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000003') = '20000000-0000-0000-0000-000000000001', 'servidor acha o pedido pago do pack');
+select test.ok(public.paid_order_for_product('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000003') is null, 'quem não comprou não tem pedido pago');
+select public.record_download('00000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'download', '{sprite.png}', '203.0.113.9', 'Teste/1.0');
+select public.record_download('00000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'view', '{sprite.png}', 'nao-e-ip', 'Teste/1.0');
+select test.ok((select count(*) from public.download_log) = 2 and (select count(*) from public.download_log where ip is null) = 1, 'servidor registra acessos (IP malformado vira nulo)');
+select test.throws($$select public.record_download(null, null, '10000000-0000-0000-0000-000000000003', 'roubo', '{a}', null, null)$$, 'finalidade inválida');
+reset role;
+set role authenticated; select test.as_user('00000000-0000-0000-0000-0000000000e1');
+select test.ok((select downloads from public.admin_orders() where id = '20000000-0000-0000-0000-000000000001') = 1, 'painel mostra quantos downloads o pedido teve');
+select test.ok((select first_access_at is not null from public.admin_orders() where id = '20000000-0000-0000-0000-000000000001'), 'painel mostra o primeiro acesso');
+select test.ok((select count(*) from public.admin_order_access('20000000-0000-0000-0000-000000000001') where ip = '203.0.113.9') = 1, 'dono vê o histórico com IP');
+reset role;
+\echo '--- reembolso tira o acesso'
+set role service_role;
+update public.orders set status = 'refunded' where id = '20000000-0000-0000-0000-000000000001';
+select test.ok(public.paid_order_for_product('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000003') is null, 'pedido reembolsado não dá mais acesso aos arquivos');
+reset role;
+
 \echo 'TODOS OS TESTES PASSARAM'

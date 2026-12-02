@@ -14,8 +14,6 @@
     return;
   }
 
-  const FILES_BUCKET = 'product-files';
-  const LINK_SECONDS = 300;
   const tr = (key, fallback) => (typeof t === 'function' ? t(key, fallback) : fallback);
   const lang = () => (typeof currentLang === 'string' ? currentLang : 'pt');
 
@@ -131,15 +129,19 @@
   store.makeZip = makeZip; // exposed for automated tests
 
   // ---------- data ----------
-  async function listFiles(productId) {
-    const { data, error } = await client.storage.from(FILES_BUCKET).list(productId, {
-      limit: 500,
-      sortBy: { column: 'name', order: 'asc' }
+  // Files go through the pack-files Edge Function: it checks the purchase,
+  // records each access (proof of delivery) and returns short-lived links.
+  async function packFiles(productId, action, names) {
+    const { data, error } = await client.functions.invoke('pack-files', {
+      body: { productId, action, files: names }
     });
     if (error) throw error;
-    return (data || [])
-      .filter((f) => f.id && !f.name.startsWith('.'))
-      .map((f) => ({ name: f.name, path: `${productId}/${f.name}`, size: f.metadata?.size ?? 0 }));
+    return data?.files || [];
+  }
+
+  async function listFiles(productId) {
+    const files = await packFiles(productId, 'list');
+    return files.map((f) => ({ name: f.name, productId, size: f.size || 0 }));
   }
 
   async function load() {
@@ -252,10 +254,15 @@
     return pack.files;
   }
 
-  async function signedUrls(paths, download) {
-    const { data, error } = await client.storage.from(FILES_BUCKET).createSignedUrls(paths, LINK_SECONDS, download ? { download: true } : undefined);
-    if (error) throw error;
-    return data.map((d) => d.signedUrl);
+  // action: 'view' (previews) or 'download'
+  async function signedUrls(files, action) {
+    const signed = await packFiles(files[0].productId, action, files.map((f) => f.name));
+    const byName = new Map(signed.map((f) => [f.name, f.url]));
+    return files.map((f) => {
+      const url = byName.get(f.name);
+      if (!url) throw new Error(`no link for ${f.name}`);
+      return url;
+    });
   }
 
   function setStatus(statusEl, kind, message) {
@@ -276,7 +283,7 @@
         setStatus(statusEl, 'info', tr('libraryNoFiles', 'Os arquivos deste pack estão sendo preparados. Fale comigo no Discord se precisar.'));
         return;
       }
-      const previews = await signedUrls(files.map((f) => f.path), false);
+      const previews = await signedUrls(files, 'view');
       box.replaceChildren(...files.map((file, i) => {
         const btn = el('button', 'lib-file');
         btn.type = 'button';
@@ -301,7 +308,7 @@
 
   async function downloadOne(file, statusEl) {
     try {
-      const [url] = await signedUrls([file.path], true);
+      const [url] = await signedUrls([file], 'download');
       const a = document.createElement('a');
       a.href = url;
       a.download = file.name;
@@ -329,7 +336,7 @@
         await downloadOne(files[0], statusEl);
         return;
       }
-      const urls = await signedUrls(files.map((f) => f.path), false);
+      const urls = await signedUrls(files, 'download');
       const entries = [];
       const used = new Set();
       for (let i = 0; i < files.length; i++) {

@@ -15,7 +15,7 @@ export interface Order {
 }
 
 // Version of the Terms of Use / Privacy Policy the buyer must accept (#termos on the site)
-export const TERMS_VERSION = '2026-12-01';
+export const TERMS_VERSION = '2026-12-02';
 
 export interface CheckoutDeps {
   siteOrigins: string[];          // origens permitidas (CORS e URLs de retorno)

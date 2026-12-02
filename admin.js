@@ -498,9 +498,51 @@
       const li = el('li', 'order-row');
       const main = el('div', 'order-main');
       main.append(el('p', 'order-items', o.items || '—'), el('p', 'order-date', `${fmtDate(o.created_at)} · ${o.buyer_email || tr('adminDeletedUser', 'conta apagada')}`));
+      if (o.status !== 'pending') {
+        // proof for disputes: terms accepted + when the files were accessed
+        const proof = el('p', 'order-proof');
+        const terms = o.terms_accepted_at ? `Termos aceitos (${o.terms_version})` : 'Sem registro de termos';
+        const access = o.first_access_at
+          ? `Arquivos acessados em ${fmtDateTime(o.first_access_at)} · ${o.downloads} download${o.downloads === 1 ? '' : 's'}`
+          : 'Arquivos ainda não acessados';
+        proof.textContent = `${terms} · ${access}`;
+        proof.classList.toggle('is-accessed', Boolean(o.first_access_at));
+        main.append(proof);
+        if (o.first_access_at) {
+          const btn = el('button', 'order-proof-btn', 'Ver histórico de acesso');
+          btn.type = 'button';
+          const log = el('ul', 'order-access-log');
+          log.hidden = true;
+          btn.addEventListener('click', () => toggleAccessLog(o.id, btn, log));
+          main.append(btn, log);
+        }
+      }
       const side = el('div', 'order-side');
       side.append(el('p', 'order-total', money(o.total_cents, o.currency)), el('span', `order-status status-${o.status}`, labels[o.status] || o.status));
       li.append(main, side);
+      return li;
+    }));
+  }
+
+  function fmtDateTime(iso) {
+    return new Date(iso).toLocaleString(lang() === 'en' ? 'en-US' : 'pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
+  }
+
+  async function toggleAccessLog(orderId, btn, log) {
+    log.hidden = !log.hidden;
+    btn.textContent = log.hidden ? 'Ver histórico de acesso' : 'Ocultar histórico';
+    if (log.hidden || log.dataset.loaded) return;
+    const { data, error } = await client.rpc('admin_order_access', { p_order_id: orderId });
+    if (error) {
+      log.replaceChildren(el('li', '', 'Não foi possível carregar.'));
+      return;
+    }
+    log.dataset.loaded = '1';
+    log.replaceChildren(...(data || []).map((row) => {
+      const what = row.purpose === 'download' ? 'Download' : 'Visualizou';
+      const files = row.files.length > 3 ? `${row.files.slice(0, 3).join(', ')} +${row.files.length - 3}` : row.files.join(', ');
+      const li = el('li', '', `${fmtDateTime(row.created_at)} · ${what}: ${files}`);
+      li.append(el('span', 'order-access-meta', `IP ${row.ip || '—'} · ${row.user_agent || ''}`));
       return li;
     }));
   }

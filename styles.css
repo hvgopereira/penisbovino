@@ -3068,6 +3068,7 @@ form.is-busy .auth-submit {
 
 .order-main {
   min-width: 0;
+  min-width: 0;
 }
 
 .order-items {
@@ -3085,6 +3086,7 @@ form.is-busy .auth-submit {
 
 .order-side {
   display: grid;
+  align-content: start;
   justify-items: end;
   gap: 0.2rem;
   flex-shrink: 0;
@@ -4840,4 +4842,107 @@ html:not([lang^="pt"]) .legal-pt {
 .lightbox-stage img.is-smooth,
 .admin-cover-frame img.is-smooth {
   image-rendering: auto;
+}
+
+/* ---------- Portfolio: videos play on hover / tap ---------- */
+.video-card-youtube:not(.video-card-started) .video-frame-wrap iframe {
+  opacity: 0; /* keep the thumbnail until the video really plays */
+}
+
+.video-card-youtube .video-frame-wrap iframe {
+  transition: opacity 0.25s ease;
+}
+
+.video-card-youtube:not(.video-card-started):not(.video-card-has-fallback) .video-frame-wrap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid rgba(130, 190, 255, 0.45);
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpolygon points='3,2 8,5 3,8' fill='white'/%3E%3C/svg%3E") center / 45% no-repeat,
+    rgba(7, 10, 18, 0.62);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
+}
+
+.video-card-youtube:hover .video-frame-wrap::after {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.video-card-youtube.video-card-loading .video-frame-wrap::after {
+  border-color: transparent;
+  border-top-color: var(--sky);
+  background: rgba(7, 10, 18, 0.62);
+  animation: video-spin 0.8s linear infinite;
+}
+
+@keyframes video-spin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* ---------- Admin sales: proof of delivery ---------- */
+.order-proof {
+  margin-top: 0.3rem;
+  color: var(--muted-2);
+  font-size: 0.78rem;
+}
+
+.order-proof.is-accessed {
+  color: #6fe39a;
+}
+
+.order-proof-btn {
+  margin-top: 0.3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sky);
+  font: 500 0.78rem var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.order-access-log {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.4rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: rgba(7, 10, 18, 0.6);
+  color: var(--text);
+  font-size: 0.75rem;
+  list-style: none;
+}
+
+.order-access-log[hidden] {
+  display: none;
+}
+
+.order-access-meta {
+  display: block;
+  overflow: hidden;
+  color: var(--muted-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .legal-toc {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    padding: 0.35rem;
+  }
+
+  .legal-toc button {
+    padding: 0.35rem 0.4rem;
+    font-size: 0.78rem;
+  }
 }
