@@ -220,4 +220,8 @@ update public.orders set status = 'refunded' where id = '20000000-0000-0000-0000
 select test.ok(public.paid_order_for_product('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000003') is null, 'pedido reembolsado não dá mais acesso aos arquivos');
 reset role;
 
+\echo '--- cópias personalizadas: bucket privado, só servidor'
+select test.ok((select not public from storage.buckets where id = 'product-deliveries'), 'bucket de entregas é privado');
+select test.ok(not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and (qual like '%product-deliveries%' or with_check like '%product-deliveries%')), 'nenhuma política abre as entregas para clientes');
+
 \echo 'TODOS OS TESTES PASSARAM'

@@ -387,6 +387,136 @@
     window.hugvoStore.refreshShop?.();
   });
 
+  // ---------- cover watermark (public image only; delivered files are untouched) ----------
+  const COVER_MIN_WIDTH = 480;
+  const COVER_MAX_WIDTH = 1920;
+  const COVER_MAX_BYTES = 5 * 1024 * 1024;
+
+  async function watermarkCover(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = () => reject(new Error('image_load'));
+        i.src = url;
+      });
+      // small pixel art grows in whole steps (crisp pixels); huge images shrink
+      let scale = 1;
+      if (img.naturalWidth < COVER_MIN_WIDTH) scale = Math.ceil(COVER_MIN_WIDTH / img.naturalWidth);
+      else if (img.naturalWidth > COVER_MAX_WIDTH) scale = COVER_MAX_WIDTH / img.naturalWidth;
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = scale < 1;
+      ctx.drawImage(img, 0, 0, w, h);
+
+      try {
+        await document.fonts?.load('600 20px "Pixelify Sans"');
+      } catch { /* system font is fine */ }
+
+      // faint diagonal pattern across the whole image (hard to crop out)
+      const size = Math.max(12, Math.round(Math.min(w, h) / 16));
+      ctx.save();
+      ctx.font = `600 ${size}px "Pixelify Sans", "Space Grotesk", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(-Math.PI / 7);
+      const label = 'hugvopixel.art';
+      const stepX = ctx.measureText(label).width + size * 3;
+      const stepY = size * 4;
+      const reach = Math.hypot(w, h);
+      for (let y = -reach, row = 0; y <= reach; y += stepY, row++) {
+        for (let x = -reach + (row % 2) * (stepX / 2); x <= reach; x += stepX) {
+          ctx.lineWidth = Math.max(1, size / 10);
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.10)';
+          ctx.strokeText(label, x, y);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.fillText(label, x, y);
+        }
+      }
+      ctx.restore();
+
+      // clear signature in the corner
+      const badge = Math.max(12, Math.round(Math.min(w, h) / 20));
+      ctx.font = `600 ${badge}px "Pixelify Sans", "Space Grotesk", sans-serif`;
+      const text = '© Hugvo · hugvopixel.art';
+      const tw = ctx.measureText(text).width;
+      const pad = Math.round(badge * 0.5);
+      const bx = w - tw - pad * 3;
+      const by = h - badge - pad * 3;
+      ctx.fillStyle = 'rgba(4, 7, 14, 0.62)';
+      ctx.fillRect(bx, by, tw + pad * 2, badge + pad * 1.4);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + pad, by + (badge + pad * 1.4) / 2);
+
+      const toBlob = (type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+      let blob = await toBlob('image/png');
+      if (!blob || blob.size > COVER_MAX_BYTES) blob = await toBlob('image/webp', 0.92);
+      if (!blob || blob.size > COVER_MAX_BYTES) throw new Error('too_big');
+      return blob;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // ---------- "Verificar arquivo": which purchase did this PNG come from? ----------
+  async function verifyFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    const box = $('[data-admin-verify-result]');
+    if (!file) return;
+    box.hidden = false;
+    box.dataset.kind = 'info';
+    box.replaceChildren(el('p', '', 'Lendo o arquivo…'));
+    try {
+      const { inspectPng } = await import('./pngmark.js?v=20261202-mark');
+      const info = await inspectPng(new Uint8Array(await file.arrayBuffer()));
+      const orderId = info.orderId || info.text['Hugvo-Order'] || null;
+      const rows = [];
+      if (orderId) {
+        const { data } = await client.rpc('admin_orders', { p_limit: 1000 });
+        const order = (data || []).find((o) => o.id === orderId);
+        box.dataset.kind = order?.status === 'paid' ? 'success' : 'error';
+        rows.push(el('p', 'admin-verify-title', `Este arquivo saiu do pedido ${orderId.slice(0, 8)}`));
+        if (order) {
+          const labels = { paid: 'Pago', pending: 'Aguardando pagamento', refunded: 'REEMBOLSADO: uso não autorizado' };
+          rows.push(
+            el('p', '', `Comprador: ${order.buyer_email || 'conta apagada'}`),
+            el('p', '', `Pack: ${order.items || '—'} · ${fmtDate(order.created_at)}`),
+            el('p', 'admin-verify-status', `Situação: ${labels[order.status] || order.status}`)
+          );
+          if (order.first_access_at) {
+            rows.push(el('p', '', `Primeiro acesso aos arquivos: ${fmtDateTime(order.first_access_at)} · ${order.downloads} download(s)`));
+          }
+        } else {
+          rows.push(el('p', '', 'Pedido não encontrado na lista de vendas.'));
+        }
+        rows.push(el('p', 'admin-verify-how', info.orderId
+          ? 'Identificado pelo código invisível nos pixels (resiste a recorte e a reenvio sem os metadados).'
+          : 'Identificado pelos metadados do arquivo.'));
+      } else {
+        box.dataset.kind = 'warn';
+        rows.push(
+          el('p', 'admin-verify-title', 'Nenhuma marca de compra encontrada'),
+          el('p', '', 'Pode ser um arquivo anterior a este sistema, convertido para o formato do jogo (.spr), redesenhado ou um PNG que não é seu. A arte idêntica à sua, junto com seus originais e os registros de venda, continua sendo prova.')
+        );
+      }
+      if (info.text.License) rows.push(el('p', 'admin-verify-meta', info.text.License));
+      box.replaceChildren(...rows);
+    } catch (error) {
+      console.error('Verificar arquivo', error);
+      box.dataset.kind = 'error';
+      box.replaceChildren(el('p', '', 'Não foi possível ler este arquivo. Confira se é um PNG.'));
+    }
+  }
+
   async function uploadCover(event) {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -397,9 +527,18 @@
       return feedback(status, 'error', tr('adminErrCover', 'A capa precisa ser PNG, WEBP, GIF ou JPG de até 5 MB.'));
     }
     feedback(status, 'info', tr('adminUploading', 'Enviando…'));
-    const ext = file.type.split('/')[1].replace('jpeg', 'jpg');
+    let upload = file;
+    if ($('[data-admin-cover-watermark]')?.checked && file.type !== 'image/gif') {
+      try {
+        upload = await watermarkCover(file);
+      } catch (error) {
+        console.error('marca d\'água', error);
+        return feedback(status, 'error', 'Não foi possível aplicar a marca d\'água nesta imagem. Tente outro arquivo.');
+      }
+    }
+    const ext = upload.type.split('/')[1].replace('jpeg', 'jpg');
     const path = `${current.id}/cover-${Date.now()}.${ext}`;
-    const up = await client.storage.from(MEDIA).upload(path, file, { contentType: file.type, cacheControl: '31536000' });
+    const up = await client.storage.from(MEDIA).upload(path, upload, { contentType: upload.type, cacheControl: '31536000' });
     if (up.error) return feedback(status, 'error', up.error.message);
     const old = current.cover_path;
     const { data, error } = await client.from('products').update({ cover_path: path }).eq('id', current.id).select().single();
@@ -556,6 +695,7 @@
   form().addEventListener('submit', save);
   $('#adminCoverInput').addEventListener('change', uploadCover);
   $('#adminFilesInput').addEventListener('change', uploadFiles);
+  $('[data-admin-verify-input]')?.addEventListener('change', verifyFile);
 
   menuBtn.addEventListener('click', () => {
     document.getElementById('accountMenu').hidden = true;

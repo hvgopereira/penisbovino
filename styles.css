@@ -4946,3 +4946,67 @@ html:not([lang^="pt"]) .legal-pt {
     font-size: 0.78rem;
   }
 }
+
+/* ---------- Admin: protection tools ---------- */
+.admin-watermark {
+  margin: 0.6rem 0 0.4rem;
+  font-size: 0.82rem;
+}
+
+.admin-hint-protect {
+  margin-top: 0.4rem;
+  color: var(--sky);
+}
+
+.admin-verify {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: rgba(7, 10, 18, 0.5);
+}
+
+.admin-verify h4 {
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.admin-verify-result {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-left-width: 4px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.admin-verify-result[hidden] {
+  display: none;
+}
+
+.admin-verify-result[data-kind="success"] { border-left-color: var(--green); }
+.admin-verify-result[data-kind="error"]   { border-left-color: #ff6b6b; }
+.admin-verify-result[data-kind="warn"]    { border-left-color: #f0c35a; }
+.admin-verify-result[data-kind="info"]    { border-left-color: var(--sky); }
+
+.admin-verify-title {
+  color: #fff;
+  font-weight: 600;
+}
+
+.admin-verify-result[data-kind="error"] .admin-verify-status {
+  color: #ff8a8a;
+  font-weight: 600;
+}
+
+.admin-verify-how,
+.admin-verify-meta {
+  color: var(--muted-2);
+  font-size: 0.78rem;
+}

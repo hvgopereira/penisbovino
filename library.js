@@ -254,15 +254,27 @@
     return pack.files;
   }
 
-  // action: 'view' (previews) or 'download'
-  async function signedUrls(files, action) {
-    const signed = await packFiles(files[0].productId, action, files.map((f) => f.name));
-    const byName = new Map(signed.map((f) => [f.name, f.url]));
-    return files.map((f) => {
-      const url = byName.get(f.name);
-      if (!url) throw new Error(`no link for ${f.name}`);
-      return url;
-    });
+  // action: 'view' (previews) or 'download'. Each buyer gets personalised copies;
+  // big packs are prepared in parts, so we ask again until nothing is pending.
+  // Returns Map(name -> short-lived link); with license: true it also has the license file.
+  async function signedUrls(files, action, opts = {}) {
+    const productId = files[0].productId;
+    const urls = new Map();
+    let remaining = files.map((f) => f.name);
+    for (let round = 0; round < 80 && remaining.length; round++) {
+      const { data, error } = await client.functions.invoke('pack-files', {
+        body: { productId, action, files: remaining, license: Boolean(opts.license), packName: opts.packName }
+      });
+      if (error) throw error;
+      for (const f of data?.files || []) urls.set(f.name, f.url);
+      remaining = (data?.pending || []).filter((name) => !urls.has(name));
+      opts.onProgress?.(files.length - remaining.length, files.length);
+    }
+    if (remaining.length) throw new Error('files still pending');
+    for (const f of files) {
+      if (!urls.get(f.name)) throw new Error(`no link for ${f.name}`);
+    }
+    return urls;
   }
 
   function setStatus(statusEl, kind, message) {
@@ -283,14 +295,17 @@
         setStatus(statusEl, 'info', tr('libraryNoFiles', 'Os arquivos deste pack estão sendo preparados. Fale comigo no Discord se precisar.'));
         return;
       }
-      const previews = await signedUrls(files, 'view');
-      box.replaceChildren(...files.map((file, i) => {
+      const previews = await signedUrls(files, 'view', {
+        onProgress: (done, total) => setStatus(statusEl, 'info', `${tr('libraryPreparing', 'Preparando')} ${done}/${total}`)
+      });
+      setStatus(statusEl, '', '');
+      box.replaceChildren(...files.map((file) => {
         const btn = el('button', 'lib-file');
         btn.type = 'button';
         btn.setAttribute('aria-label', `${tr('libraryDownload', 'Baixar')} ${file.name}`);
         if (/\.png$/i.test(file.name)) {
           const thumb = el('img');
-          thumb.src = previews[i];
+          thumb.src = previews.get(file.name);
           thumb.alt = '';
           thumb.loading = 'lazy';
           btn.append(thumb);
@@ -308,7 +323,7 @@
 
   async function downloadOne(file, statusEl) {
     try {
-      const [url] = await signedUrls([file], 'download');
+      const url = (await signedUrls([file], 'download')).get(file.name);
       const a = document.createElement('a');
       a.href = url;
       a.download = file.name;
@@ -336,14 +351,22 @@
         await downloadOne(files[0], statusEl);
         return;
       }
-      const urls = await signedUrls(files, 'download');
+      const urls = await signedUrls(files, 'download', {
+        license: true,
+        packName: packName(pack),
+        onProgress: (done, total) => {
+          btn.textContent = `${tr('libraryPreparing', 'Preparando')} ${done}/${total}`;
+        }
+      });
+      // personalised files + the license note, in one zip
+      const list = [...files.map((f) => f.name), ...[...urls.keys()].filter((n) => !files.some((f) => f.name === n))];
       const entries = [];
       const used = new Set();
-      for (let i = 0; i < files.length; i++) {
-        btn.textContent = `${tr('libraryPreparing', 'Preparando')} ${i + 1}/${files.length}`;
-        const res = await fetch(urls[i]);
+      for (let i = 0; i < list.length; i++) {
+        btn.textContent = `${tr('libraryDownloading', 'Baixando')} ${i + 1}/${list.length}`;
+        const res = await fetch(urls.get(list[i]));
         if (!res.ok) throw new Error(`download ${res.status}`);
-        let name = files[i].name;
+        let name = list[i];
         while (used.has(name)) name = `_${name}`;
         used.add(name);
         entries.push({ name, data: new Uint8Array(await res.arrayBuffer()) });

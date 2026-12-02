@@ -22,7 +22,7 @@
   <link rel="dns-prefetch" href="https://api.allorigins.win" />
 
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="styles.css?v=20261202-protect" />
+  <link rel="stylesheet" href="styles.css?v=20261202-mark" />
   <link rel="preload" as="image" href="images/home-sec-img.gif" fetchpriority="high" />
 </head>
 <body>
@@ -413,6 +413,7 @@
               <li>Dar ou ceder os arquivos a terceiros, incluindo outros servidores ou equipes.</li>
               <li>Reivindicar a autoria dos sprites ou remover créditos.</li>
               <li>Usar os arquivos para treinar inteligência artificial.</li>
+              <li>Remover ou alterar a identificação da compra contida nos arquivos (converter os sprites para o formato do jogo é permitido).</li>
             </ul>
 
             <h3>5. Preço, pagamento e entrega</h3>
@@ -431,7 +432,8 @@
             <h3>7. Problemas com os arquivos</h3>
             <p>Se um arquivo estiver faltando, corrompido ou diferente do anunciado, fale comigo: eu corrijo e entrego os arquivos certos. Se não for possível resolver, o valor é devolvido.</p>
 
-            <h3>8. Registro de entrega e má-fé</h3>
+            <h3>8. Arquivos identificados, registro de entrega e má-fé</h3>
+            <p>Cada arquivo entregue é <strong>personalizado com a identificação da sua compra</strong> (autoria, licença e código do pedido), sem alterar a arte, e o pacote inclui o arquivo LICENCA-HUGVO.txt. Remover ou alterar essa informação é proibido (art. 107 da Lei nº 9.610/1998).</p>
             <p>Para proteger os dois lados, cada acesso aos arquivos fica registrado (conta, data e hora, endereço IP, navegador e arquivos acessados), junto com o aceite destes termos. Esses registros podem ser usados como <strong>prova de entrega e de uso</strong> em contestações de pagamento e em processos. Contas com indícios de fraude, como comprar, baixar e pedir estorno para ficar com os arquivos, podem ser bloqueadas.</p>
 
             <h3>9. Descumprimento</h3>
@@ -444,7 +446,7 @@
             <p class="legal-note">Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p>
 
             <h3>1. Dados coletados</h3>
-            <p>Email, nome (opcional) e idioma preferido da sua conta; dados dos pedidos (packs, valores, datas e situação); o registro do aceite destes termos; e os registros de acesso aos arquivos comprados (data, hora, endereço IP e navegador). O pagamento é processado pelo Mercado Pago: <strong>não recebemos nem guardamos dados de cartão</strong>.</p>
+            <p>Email, nome (opcional) e idioma preferido da sua conta; dados dos pedidos (packs, valores, datas e situação); o registro do aceite destes termos; e os registros de acesso aos arquivos comprados (data, hora, endereço IP e navegador). Os arquivos entregues levam o código do pedido e o seu email parcialmente oculto (ex.: hu***@gmail.com). O pagamento é processado pelo Mercado Pago: <strong>não recebemos nem guardamos dados de cartão</strong>.</p>
 
             <h3>2. Para que usamos</h3>
             <p>Criar e proteger sua conta, processar compras, liberar downloads, prestar suporte, prevenir fraudes, comprovar a entrega e cumprir obrigações legais (LGPD, art. 7º, incisos II, V e VI). Não enviamos propaganda sem o seu pedido.</p>
@@ -486,6 +488,7 @@
               <li>Giving the files to third parties, including other servers or teams.</li>
               <li>Claiming authorship of the sprites or removing credits.</li>
               <li>Using the files to train artificial intelligence.</li>
+              <li>Removing or altering the purchase identification inside the files (converting the sprites to your game's format is allowed).</li>
             </ul>
 
             <h3>5. Price, payment and delivery</h3>
@@ -504,7 +507,8 @@
             <h3>7. Problems with the files</h3>
             <p>If a file is missing, corrupted or different from what was advertised, contact me: I will fix it and deliver the correct files. If it cannot be fixed, the amount is refunded.</p>
 
-            <h3>8. Delivery records and bad faith</h3>
+            <h3>8. Identified files, delivery records and bad faith</h3>
+            <p>Every delivered file is <strong>personalised with the identification of your purchase</strong> (authorship, license and order code) without changing the art, and the package includes LICENCA-HUGVO.txt. Removing or altering this information is prohibited (art. 107 of Brazilian Law 9,610/1998).</p>
             <p>To protect both sides, every access to the files is recorded (account, date and time, IP address, browser and files accessed), together with your acceptance of these terms. These records may be used as <strong>proof of delivery and use</strong> in payment disputes and legal proceedings. Accounts showing signs of fraud, such as buying, downloading and requesting a chargeback to keep the files, may be blocked.</p>
 
             <h3>9. Violations</h3>
@@ -517,7 +521,7 @@
             <p class="legal-note">In line with Brazil's General Data Protection Law (LGPD, Law 13,709/2018).</p>
 
             <h3>1. Data we collect</h3>
-            <p>Your account email, name (optional) and preferred language; order data (packs, amounts, dates and status); the record of your acceptance of these terms; and records of access to purchased files (date, time, IP address and browser). Payments are processed by Mercado Pago: <strong>we never receive or store card details</strong>.</p>
+            <p>Your account email, name (optional) and preferred language; order data (packs, amounts, dates and status); the record of your acceptance of these terms; and records of access to purchased files (date, time, IP address and browser). Delivered files carry the order code and your partially hidden email (e.g. hu***@gmail.com). Payments are processed by Mercado Pago: <strong>we never receive or store card details</strong>.</p>
 
             <h3>2. Why we use it</h3>
             <p>To create and protect your account, process purchases, unlock downloads, provide support, prevent fraud, prove delivery and meet legal obligations (LGPD, art. 7, II, V and VI). We do not send marketing you did not ask for.</p>
@@ -1179,14 +1183,19 @@
               </div>
               <p class="admin-hint auth-feedback" data-framing-status role="status" aria-live="polite">Dica: arraste a imagem e use a roda do mouse no quadro acima.</p>
             </fieldset>
+            <label class="admin-check admin-watermark">
+              <input type="checkbox" data-admin-cover-watermark checked />
+              <span>Marca d'água "hugvopixel.art" na capa (recomendado)</span>
+            </label>
             <label class="admin-file-btn">Trocar capa<input type="file" id="adminCoverInput" accept="image/png,image/webp,image/gif,image/jpeg" hidden /></label>
-            <p class="admin-hint">PNG, WEBP, GIF ou JPG até 5 MB.</p>
+            <p class="admin-hint">PNG, WEBP, GIF ou JPG até 5 MB. A marca d'água vai só na capa pública (GIF animado vai sem). Capas pequenas são ampliadas sem perder os pixels.</p>
           </div>
           <div class="admin-upload-box">
             <h4>Arquivos entregues (<span data-admin-file-count>0</span>)</h4>
             <ul class="admin-files" data-admin-files></ul>
             <label class="admin-file-btn">Enviar PNGs ou .zip<input type="file" id="adminFilesInput" accept="image/png,.zip,application/zip" multiple hidden /></label>
             <p class="admin-hint">Arquivo com o mesmo nome é substituído. Até 50 MB cada.</p>
+            <p class="admin-hint admin-hint-protect">🔒 Cada PNG é personalizado para o comprador: autoria, licença e o código do pedido escondidos no arquivo, sem mudar a arte. Arquivos .zip vão como enviados, então prefira PNGs soltos.</p>
           </div>
         </div>
       </div>
@@ -1201,19 +1210,26 @@
       <p class="lib-status" data-admin-sales-status role="status"></p>
       <p class="admin-empty" data-admin-sales-empty hidden>Nenhuma venda ainda.</p>
       <ul class="order-list" data-admin-sales></ul>
+
+      <div class="admin-verify">
+        <h4>Verificar arquivo</h4>
+        <p class="admin-hint">Achou um sprite seu por aí? Escolha o PNG para ver de qual compra ele saiu. O arquivo é lido aqui mesmo, não é enviado para lugar nenhum.</p>
+        <label class="admin-file-btn">Escolher PNG<input type="file" accept="image/png" data-admin-verify-input hidden /></label>
+        <div class="admin-verify-result" data-admin-verify-result role="status" aria-live="polite" hidden></div>
+      </div>
     </section>
   </dialog>
 
   <script src="vendor/supabase-js-2.119.0.min.js" defer></script>
-  <script src="store-config.js?v=20261202-protect" defer></script>
-  <script src="script.js?v=20261202-protect" defer></script>
-  <script src="auth.js?v=20261202-protect" defer></script>
-  <script src="store.js?v=20261202-protect" defer></script>
-  <script src="cart.js?v=20261202-protect" defer></script>
-  <script src="checkout.js?v=20261202-protect" defer></script>
-  <script src="library.js?v=20261202-protect" defer></script>
-  <script src="admin.js?v=20261202-protect" defer></script>
-  <script src="legal.js?v=20261202-protect" defer></script>
+  <script src="store-config.js?v=20261202-mark" defer></script>
+  <script src="script.js?v=20261202-mark" defer></script>
+  <script src="auth.js?v=20261202-mark" defer></script>
+  <script src="store.js?v=20261202-mark" defer></script>
+  <script src="cart.js?v=20261202-mark" defer></script>
+  <script src="checkout.js?v=20261202-mark" defer></script>
+  <script src="library.js?v=20261202-mark" defer></script>
+  <script src="admin.js?v=20261202-mark" defer></script>
+  <script src="legal.js?v=20261202-mark" defer></script>
 </body>
 </html>
 
